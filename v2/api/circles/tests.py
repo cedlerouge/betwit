@@ -55,7 +55,7 @@ class CircleTests(TestCase):
         (message,) = mail.outbox  # Un seul e-mail, au propriétaire
         self.assertEqual(message.to, ["owner@example.com"])
         self.assertIn("outsider", message.body)
-        self.assertIn(f"/circles/{self.circle.pk}/requests", message.body)
+        self.assertIn(f"/circles/{self.circle.pk}", message.body)
         self.assertNotIn(self.outsider, self.members())
         self.assertEqual(client.get(self.url).status_code, 404)
 

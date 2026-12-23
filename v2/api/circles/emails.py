@@ -12,5 +12,5 @@ def notify_join_request(join_request):
         f"Bonjour {circle.owner.username},\n\n"
         f"{join_request.user.username} souhaite rejoindre « {circle.name} ».\n"
         "Acceptez ou refusez sa demande :\n"
-        f"{settings.FRONTEND_URL}/circles/{circle.pk}/requests",
+        f"{settings.FRONTEND_URL}/circles/{circle.pk}",
     )

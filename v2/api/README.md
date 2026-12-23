@@ -18,7 +18,7 @@ Avant de commiter, comme la CI (`.github/workflows/api.yml`) :
 
 En développement, la base est SQLite. Définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` et `POSTGRES_PORT` pour PostgreSQL. Hors développement, `POSTGRES_DB`, `DJANGO_SECRET_KEY` et `DJANGO_ALLOWED_HOSTS` sont nécessaires.
 
-Autres variables : `FRONTEND_URL` (liens des e-mails), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, et `NUM_PROXIES`. Derrière un proxy, mettre `NUM_PROXIES` à leur nombre : sinon tous les joueurs partagent la même limite de tentatives. En développement, les e-mails s'affichent dans la console.
+Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRONTEND_URL` (liens des e-mails), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, et `NUM_PROXIES`. Derrière un proxy, mettre `NUM_PROXIES` à leur nombre : sinon tous les joueurs partagent la même limite de tentatives. En développement, les e-mails s'affichent dans la console.
 
 - `scoring/` : règles de calcul, sans Django.
 - `accounts/`, `competitions/`, `bets/`, `circles/` : comptes, matchs, paris, équipes d'amis.
