@@ -5,6 +5,7 @@
     export DJANGO_DEBUG=1
     .venv/bin/python manage.py migrate
     .venv/bin/python manage.py createcachetable
+    .venv/bin/python manage.py create_six_nations_2027
     .venv/bin/python manage.py createsuperuser
     .venv/bin/python manage.py runserver
     .venv/bin/python manage.py test
