@@ -1,5 +1,6 @@
 import re
 from datetime import timedelta
+from io import StringIO
 from unittest import mock
 
 from django.core import mail
@@ -12,6 +13,7 @@ from rest_framework.test import APIClient
 
 from .emails import make_verification_token
 from .models import User
+from .services import delete_inactive_users, warn_inactive_users
 
 PASSWORD = "essai-transforme-80"
 
@@ -141,7 +143,52 @@ class PurgeExpiredTests(TestCase):
             cursor.execute(
                 "UPDATE django_cache SET expires = %s WHERE cache_key LIKE %s", [past, "%expired"]
             )
-            call_command("purge_expired")
+            call_command("purge_expired", stdout=StringIO())
             cursor.execute("SELECT cache_key FROM django_cache")
             keys = [row[0] for row in cursor.fetchall()]
         self.assertEqual(keys, [":1:current"])
+
+
+class InactiveAccountTests(TestCase):
+    def player(self, name="Lea", days=731, **fields):
+        seen = timezone.now() - timedelta(days=days)
+        fields = {"last_login": seen, **fields}
+        user = User.objects.create_user(name, f"{name}@example.com", PASSWORD)
+        User.objects.filter(pk=user.pk).update(date_joined=seen, **fields)
+        return user
+
+    def warned(self, days):
+        return timezone.now() - timedelta(days=days)
+
+    def test_warned_once_then_deleted_after_the_notice(self):
+        user = self.player()
+        self.assertEqual(delete_inactive_users(), 0)
+        self.assertEqual([warn_inactive_users(), warn_inactive_users()], [1, 0])
+        self.assertEqual(mail.outbox[0].to, ["Lea@example.com"])
+        self.assertEqual(delete_inactive_users(), 0)
+        User.objects.update(inactivity_warned_at=self.warned(31))
+        self.assertEqual(delete_inactive_users(), 1)
+        self.assertFalse(User.objects.filter(pk=user.pk).exists())
+
+    def test_never_logged_in_counts_from_registration(self):
+        self.player(last_login=None)
+        self.assertEqual(warn_inactive_users(), 1)
+
+    def test_active_players_and_organisers_are_kept(self):
+        self.player("actif", days=700, inactivity_warned_at=self.warned(100))
+        self.player("orga", is_staff=True, inactivity_warned_at=self.warned(31))
+        self.assertEqual([warn_inactive_users(), delete_inactive_users()], [0, 0])
+
+    def test_player_who_came_back_is_warned_again(self):
+        self.player(inactivity_warned_at=self.warned(900))
+        self.assertEqual(delete_inactive_users(), 0)
+        self.assertEqual(warn_inactive_users(), 1)
+
+    def test_failed_email_does_not_start_the_notice(self):
+        self.player()
+        with (
+            mock.patch("accounts.emails.send_mail", side_effect=OSError),
+            self.assertLogs("accounts.emails", "ERROR"),
+        ):
+            self.assertEqual(warn_inactive_users(), 0)
+        self.assertIsNone(User.objects.get().inactivity_warned_at)

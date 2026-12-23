@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { legal } from '#lib/legal.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const legal = $derived(data.legal);
 </script>
 
 <svelte:head><title>Mentions légales, Betwit</title></svelte:head>
@@ -10,14 +13,7 @@
 	<h1>Mentions légales</h1>
 	<section class="stack">
 		<h2>Éditeur</h2>
-		{#if legal.publisher}
-			<p>{legal.publisher}</p>
-		{:else}
-			<p>
-				Betwit est édité par un particulier, à titre non professionnel. Son identité a été
-				communiquée à l'hébergeur.
-			</p>
-		{/if}
+		<p>Betwit est édité par {legal.publisher}.</p>
 		<p>
 			Contact :
 			{#if legal.contact}<a href="mailto:{legal.contact}">{legal.contact}</a>

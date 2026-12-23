@@ -1,0 +1,43 @@
+{
+	servers {
+		# Seul un proxy déclaré peut annoncer l'adresse IP du joueur.
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
+# Avec un nom de domaine, Caddy obtient et renouvelle seul le certificat HTTPS.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+
+	@django path /api/* /admin /admin/* /static/*
+	handle @django {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		header {
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			# Les liens reçus par e-mail contiennent un jeton.
+			Referrer-Policy same-origin
+			Cache-Control no-cache
+		}
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+		# Un fichier d'une ancienne version doit donner une erreur 404, pas la page.
+		@missing {
+			not path /_app/*
+			not file {path}
+		}
+		rewrite @missing /200.html
+		file_server {
+			index 200.html
+			precompressed br gzip
+		}
+	}
+}

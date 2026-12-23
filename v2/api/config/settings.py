@@ -3,6 +3,7 @@
 import os
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -13,7 +14,15 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or ("dev-only" if DEBUG else ""
 if not SECRET_KEY:
     raise ImproperlyConfigured("DJANGO_SECRET_KEY est obligatoire hors développement.")
 
-ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h]
+# Adresse publique du site, utilisée aussi dans les liens des e-mails.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
+# localhost sert au contrôle de santé du conteneur.
+ALLOWED_HOSTS = [
+    urlsplit(FRONTEND_URL).hostname,
+    "localhost",
+    *filter(None, os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")),
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -31,6 +40,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Sert les fichiers de l'admin hors développement.
+    *([] if DEBUG else ["whitenoise.middleware.WhiteNoiseMiddleware"]),
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -66,6 +77,8 @@ if os.environ.get("POSTGRES_DB"):
             "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
             "HOST": os.environ.get("POSTGRES_HOST", "localhost"),
             "PORT": os.environ.get("POSTGRES_PORT", "5432"),
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 elif DEBUG:
@@ -105,9 +118,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
-# Adresse de l'interface, utilisée dans les liens des e-mails.
-FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173").rstrip("/")
-CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
+# Mentions légales, affichées par l'interface. Vides, elles sont signalées « À compléter ».
+LEGAL = {
+    "publisher": os.environ.get("LEGAL_PUBLISHER") or "seanops",
+    "contact": os.environ.get("LEGAL_CONTACT", ""),
+    "host": os.environ.get("LEGAL_HOST", ""),
+    "email_provider": os.environ.get("LEGAL_EMAIL_PROVIDER", ""),
+}
 
 EMAIL_BACKEND = (
     "django.core.mail.backends.console.EmailBackend"
@@ -126,6 +143,10 @@ EMAIL_USE_TLS = os.environ.get("EMAIL_USE_TLS") == "1"
 EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "betwit@localhost")
 EMAIL_VERIFICATION_MAX_AGE = 3 * 24 * 3600
+
+# Durées annoncées dans la page de confidentialité.
+INACTIVITY_DAYS = 2 * 365
+INACTIVITY_NOTICE_DAYS = 30
 
 # En base, pour que tous les processus partagent les limites de tentatives.
 CACHES = {

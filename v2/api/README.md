@@ -16,9 +16,9 @@ Avant de commiter, comme la CI (`.github/workflows/api.yml`) :
     .venv/bin/ruff check . && .venv/bin/ruff format --check .
     .venv/bin/coverage run manage.py test && .venv/bin/coverage report
 
-En développement, la base est SQLite. Définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` et `POSTGRES_PORT` pour PostgreSQL. Hors développement, `POSTGRES_DB`, `DJANGO_SECRET_KEY` et `DJANGO_ALLOWED_HOSTS` sont nécessaires.
+En développement, la base est SQLite. Définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` et `POSTGRES_PORT` pour PostgreSQL. Hors développement, `POSTGRES_DB`, `DJANGO_SECRET_KEY` et `FRONTEND_URL` sont nécessaires.
 
-Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRONTEND_URL` (liens des e-mails), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, et `NUM_PROXIES`. Derrière un proxy, mettre `NUM_PROXIES` à leur nombre : sinon tous les joueurs partagent la même limite de tentatives. En développement, les e-mails s'affichent dans la console.
+Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRONTEND_URL` (adresse publique du site), `LEGAL_PUBLISHER`, `LEGAL_CONTACT`, `LEGAL_HOST`, `LEGAL_EMAIL_PROVIDER` (mentions légales), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, et `NUM_PROXIES`. Derrière un proxy, mettre `NUM_PROXIES` à leur nombre : sinon tous les joueurs partagent la même limite de tentatives. En développement, les e-mails s'affichent dans la console.
 
 - `scoring/` : règles de calcul, sans Django.
 - `accounts/`, `competitions/`, `bets/`, `circles/` : comptes, matchs, paris, équipes d'amis.
@@ -28,6 +28,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 
 | Route | Rôle |
 |---|---|
+| `GET /api/health/`, `GET /api/legal/` | Contrôle de santé, mentions légales |
 | `GET /api/auth/csrf/` | Dépose le cookie CSRF, à renvoyer dans `X-CSRFToken` |
 | `POST /api/auth/register/`, `login/`, `logout/` | Compte et session |
 | `POST /api/auth/verify-email/`, `resend-verification/` | Vérification de l'e-mail |
@@ -55,4 +56,4 @@ Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les
 
     python manage.py purge_expired
 
-Efface les sessions et les adresses IP expirées. À programmer chaque jour en production : la page de confidentialité annonce ces durées.
+Efface les sessions et les adresses IP expirées, prévient les joueurs sans connexion depuis 2 ans et supprime leur compte 30 jours plus tard. Le service `tasks` de `compose.yaml` la lance chaque jour : la page de confidentialité annonce ces durées.

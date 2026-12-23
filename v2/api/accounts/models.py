@@ -14,6 +14,7 @@ def validate_timezone(value):
 class User(AbstractUser):
     email = models.EmailField("adresse e-mail")
     email_verified = models.BooleanField("e-mail vérifié", default=False)
+    inactivity_warned_at = models.DateTimeField(null=True, blank=True, editable=False)
     timezone = models.CharField(
         "fuseau horaire",
         max_length=64,

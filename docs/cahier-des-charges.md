@@ -104,6 +104,7 @@ Le calcul des points est isolé dans un module sans accès à la base, couvert p
 
 - API : Django REST, PostgreSQL.
 - Interface : SvelteKit, PWA, conçue d'abord pour le téléphone.
+- Comptes inactifs : après 2 ans sans connexion, e-mail d'avertissement, puis suppression 30 jours plus tard.
 - Sécurité : contrôles des règles côté serveur, limitation des tentatives de connexion et d'inscription.
 
 ## 6. Jalons visés
@@ -123,4 +124,4 @@ Le calcul des points est isolé dans un module sans accès à la base, couvert p
 
 ## 8. Points à confirmer
 
-1. Hébergement : à choisir avant le 20 janvier.
+1. Hébergement : Docker Compose (`v2/compose.yaml`). Serveur, domaine et service d'e-mails à choisir avant le 20 janvier. Kubernetes, sans doute avec Helm, viendra bien plus tard.

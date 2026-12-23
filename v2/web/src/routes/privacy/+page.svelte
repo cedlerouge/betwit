@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { legal } from '#lib/legal.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const legal = $derived(data.legal);
 </script>
 
 <svelte:head><title>Confidentialité, Betwit</title></svelte:head>
@@ -10,8 +13,8 @@
 	<div class="stack">
 		<h1>Confidentialité</h1>
 		<p>
-			Betwit ne garde que ce qu'il faut pour jouer. Pas de publicité, pas de mesure d'audience, pas
-			de revente de données.
+			Betwit, édité par {legal.publisher}, ne garde que ce qu'il faut pour jouer. Pas de publicité,
+			pas de mesure d'audience, pas de revente de données.
 		</p>
 	</div>
 	<section class="stack">
@@ -50,7 +53,7 @@
 				<strong>Nos prestataires :</strong> l'hébergeur,
 				{#if legal.host}{legal.host}{:else}{@render missing()}{/if}, et le service d'envoi des
 				e-mails,
-				{#if legal.emailProvider}{legal.emailProvider}{:else}{@render missing()}{/if}.
+				{#if legal.email_provider}{legal.email_provider}{:else}{@render missing()}{/if}.
 			</li>
 		</ul>
 	</section>
@@ -58,7 +61,8 @@
 		<h2>Combien de temps</h2>
 		<ul>
 			<li>
-				<strong>Compte et paris :</strong> jusqu'à la suppression de votre compte, qui les efface aussitôt.
+				<strong>Compte et paris :</strong> jusqu'à ce que vous supprimiez votre compte. Après 2 ans sans
+				connexion, nous vous prévenons par e-mail, puis nous le supprimons 30 jours plus tard.
 			</li>
 			<li><strong>Session de connexion :</strong> 14 jours.</li>
 			<li><strong>Adresse IP des tentatives :</strong> effacée chaque jour.</li>

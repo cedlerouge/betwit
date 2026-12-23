@@ -14,11 +14,13 @@ SALT = "accounts.verify-email"
 
 
 def send(user, subject, body):
-    """Un envoi raté est journalisé : le joueur peut le redemander."""
+    """Un envoi raté est journalisé et renvoie False : le joueur peut le redemander."""
     try:
         send_mail(subject, body, None, [user.email])
     except OSError:
         logger.exception("Envoi d'e-mail impossible pour le compte %s", user.pk)
+        return False
+    return True
 
 
 def make_verification_token(user):
@@ -51,4 +53,15 @@ def send_password_reset(user):
         "Choisissez un nouveau mot de passe Betwit :\n"
         f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}\n\n"
         "Si vous n'avez rien demandé, ignorez ce message.",
+    )
+
+
+def send_inactivity_warning(user):
+    return send(
+        user,
+        "Votre compte Betwit va être supprimé",
+        f"Bonjour {user.username},\n\n"
+        "Vous ne vous êtes pas connecté à Betwit depuis 2 ans. Votre compte et vos paris seront "
+        f"supprimés dans {settings.INACTIVITY_NOTICE_DAYS} jours.\n\n"
+        f"Pour les garder, il suffit de vous connecter :\n{settings.FRONTEND_URL}/login",
     )

@@ -4,9 +4,11 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 from django.utils import timezone
 
+from accounts.services import delete_inactive_users, warn_inactive_users
+
 
 class Command(BaseCommand):
-    help = "Efface les sessions et les compteurs de tentatives (adresses IP) expirés."
+    help = "Efface sessions, adresses IP et comptes inactifs. À lancer chaque jour."
 
     def handle(self, *args, **options):
         call_command("clearsessions")
@@ -15,3 +17,5 @@ class Command(BaseCommand):
         with connection.cursor() as cursor:
             # Le nom de table vient des réglages.
             cursor.execute(f"DELETE FROM {table} WHERE expires < %s", [now])  # noqa: S608
+        deleted, warned = delete_inactive_users(), warn_inactive_users()
+        self.stdout.write(f"Comptes inactifs : {deleted} supprimés, {warned} prévenus.")

@@ -1,11 +1,6 @@
-/** Renseigné à la construction (voir README) : le dépôt est public. */
-const value = (text: string | undefined) => text?.trim() || undefined;
+import { load as fetchApi } from '#lib/api.ts';
 
-export const legal = {
-	/** Facultatif : un particulier peut rester anonyme auprès du public. */
-	publisher: value(import.meta.env.VITE_LEGAL_PUBLISHER),
-	contact: value(import.meta.env.VITE_LEGAL_CONTACT),
-	/** Nom, adresse et téléphone. */
-	host: value(import.meta.env.VITE_LEGAL_HOST),
-	emailProvider: value(import.meta.env.VITE_LEGAL_EMAIL_PROVIDER)
-};
+/** Réglages du serveur ; une valeur vide reste à compléter. */
+export type Legal = { publisher: string; contact: string; host: string; email_provider: string };
+
+export const loadLegal = async () => ({ legal: await fetchApi<Legal>('legal/') });
