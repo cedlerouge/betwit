@@ -3,7 +3,7 @@
 from collections.abc import Hashable, Iterable
 from dataclasses import dataclass
 
-from .match import MatchScore, Outcome
+from .match import MatchScore
 
 MATCHES_PER_NATION = 5
 

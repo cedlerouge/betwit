@@ -24,9 +24,7 @@ class Competition(models.Model):
 
     name = models.CharField("nom", max_length=80)
     year = models.PositiveSmallIntegerField("année")
-    state = models.CharField(
-        "état", max_length=10, choices=State.choices, default=State.UPCOMING
-    )
+    state = models.CharField("état", max_length=10, choices=State.choices, default=State.UPCOMING)
 
     class Meta:
         verbose_name = "compétition"
@@ -52,9 +50,7 @@ class Match(models.Model):
         FINISHED = "finished", "Terminé"
         CANCELLED = "cancelled", "Annulé"
 
-    competition = models.ForeignKey(
-        Competition, on_delete=models.CASCADE, related_name="matches"
-    )
+    competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="matches")
     stage = models.CharField("phase", max_length=40)
     kickoff = models.DateTimeField("coup d'envoi (UTC)")
     home = models.ForeignKey(
@@ -131,9 +127,7 @@ class Match(models.Model):
 
     @property
     def result(self) -> MatchScore:
-        return MatchScore(
-            self.home_score, self.away_score, self.home_tries, self.away_tries
-        )
+        return MatchScore(self.home_score, self.away_score, self.home_tries, self.away_tries)
 
     @property
     def surprise(self) -> Surprise | None:

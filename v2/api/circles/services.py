@@ -35,9 +35,7 @@ def request_to_join(user, circle):
 @transaction.atomic
 def accept_request(join_request):
     circle = _lock(join_request.circle)
-    membership, _ = Membership.objects.get_or_create(
-        circle=circle, user=join_request.user
-    )
+    membership, _ = Membership.objects.get_or_create(circle=circle, user=join_request.user)
     join_request.delete()
     return membership
 

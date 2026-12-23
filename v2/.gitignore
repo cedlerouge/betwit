@@ -4,3 +4,7 @@ __pycache__/
 node_modules/
 .svelte-kit/
 build/
+.coverage
+.ruff_cache/
+*.sqlite3
+staticfiles/

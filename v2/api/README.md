@@ -9,6 +9,12 @@
     .venv/bin/python manage.py runserver
     .venv/bin/python manage.py test
 
+Avant de commiter, comme la CI (`.github/workflows/api.yml`) :
+
+    .venv/bin/pip install -r requirements-dev.txt
+    .venv/bin/ruff check . && .venv/bin/ruff format --check .
+    .venv/bin/coverage run manage.py test && .venv/bin/coverage report
+
 En développement, la base est SQLite. Définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` et `POSTGRES_PORT` pour PostgreSQL. Hors développement, `POSTGRES_DB`, `DJANGO_SECRET_KEY` et `DJANGO_ALLOWED_HOSTS` sont nécessaires.
 
 Autres variables : `FRONTEND_URL` (liens des e-mails), `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`, et `NUM_PROXIES`. Derrière un proxy, mettre `NUM_PROXIES` à leur nombre : sinon tous les joueurs partagent la même limite de tentatives. En développement, les e-mails s'affichent dans la console.

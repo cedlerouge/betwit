@@ -21,7 +21,7 @@ def ranking_points(
         raise ValueError("Le pari doit classer chaque nation exactement une fois.")
 
     by_nation = {standing.nation: standing for standing in final}
-    points = 2 * sum(p == a for p, a in zip(predicted, actual))
+    points = 2 * sum(p == a for p, a in zip(predicted, actual, strict=True))
     if predicted[0] == actual[0]:
         points += 2
     if list(predicted) == actual:

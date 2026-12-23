@@ -38,9 +38,7 @@ class BetApiTests(TestCase):
         return client
 
     def bet(self, user, /, **data):
-        return self.as_user(user).put(
-            self.match_url + "bet/", {**BET, **data}, format="json"
-        )
+        return self.as_user(user).put(self.match_url + "bet/", {**BET, **data}, format="json")
 
     def rank(self, user, nations, **data):
         return self.as_user(user).put(
@@ -57,8 +55,13 @@ class BetApiTests(TestCase):
         settle_match(self.match)
 
     def test_public_pages(self):
-        for url in ("/api/competitions/", self.base, self.base + "matches/",
-                    self.base + "standings/", self.match_url):
+        for url in (
+            "/api/competitions/",
+            self.base,
+            self.base + "matches/",
+            self.base + "standings/",
+            self.match_url,
+        ):
             with self.subTest(url=url):
                 self.assertEqual(APIClient().get(url).status_code, 200)
         nations = APIClient().get(self.base).data["nations"]
@@ -144,9 +147,7 @@ class BetApiTests(TestCase):
         client = self.as_user(self.lea)
         for ids in ([], [self.a.pk], [self.a.pk] * 2, [self.a.pk, 9999], ["x"]):
             with self.subTest(ids=ids):
-                response = client.put(
-                    self.base + "ranking-bet/", {"nations": ids}, format="json"
-                )
+                response = client.put(self.base + "ranking-bet/", {"nations": ids}, format="json")
                 self.assertEqual(response.status_code, 400)
 
     def test_leaderboard_and_standings(self):
@@ -159,8 +160,9 @@ class BetApiTests(TestCase):
         self.assertEqual([row["username"] for row in data["results"]], ["lea", "tom"])
         self.assertEqual(data["me"]["rank"], 2)
         table = client.get(self.base + "standings/").data
-        self.assertEqual([(row["nation"]["name"], row["points"]) for row in table],
-                         [("A", 4), ("B", 1)])
+        self.assertEqual(
+            [(row["nation"]["name"], row["points"]) for row in table], [("A", 4), ("B", 1)]
+        )
 
     def test_circle_filter(self):
         circle = create_circle(self.lea, "Seule")

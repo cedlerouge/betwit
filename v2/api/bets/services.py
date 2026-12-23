@@ -166,9 +166,7 @@ def settle_rankings(competition):
         predicted = [line.nation for line in bet.lines.all()]
         # Une nation dont tous les matchs sont annulés empêche tout classement.
         if final and set(predicted) == nations:
-            bet.points = ranking_points(
-                predicted, final, bet.grand_slam, bet.lost_every_match
-            )
+            bet.points = ranking_points(predicted, final, bet.grand_slam, bet.lost_every_match)
         else:
             bet.points = None
     RankingBet.objects.bulk_update(bets, ["points"])

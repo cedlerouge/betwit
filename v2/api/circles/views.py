@@ -118,9 +118,7 @@ class InvitationView(APIView):
             state = "pending"
         else:
             state = "none"
-        return Response(
-            {"name": circle.name, "owner": circle.owner.username, "state": state}
-        )
+        return Response({"name": circle.name, "owner": circle.owner.username, "state": state})
 
     def post(self, request, code):
         circle = get_object_or_404(Circle, invite_code=code)

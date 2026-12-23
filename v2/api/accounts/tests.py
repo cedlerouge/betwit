@@ -36,6 +36,14 @@ class AccountTests(TestCase):
         self.assertEqual(self.post("auth/verify-email", token=token).status_code, 204)
         self.assertTrue(self.client.get("/api/me/").data["email_verified"])
 
+    def test_resend_verification(self):
+        self.register()
+        self.post("auth/resend-verification")
+        self.assertEqual(len(mail.outbox), 2)
+        User.objects.update(email_verified=True)
+        self.post("auth/resend-verification")
+        self.assertEqual(len(mail.outbox), 2)
+
     def test_register_refusals(self):
         User.objects.create_user("Lea", "lea@example.com", PASSWORD)
         cases = [
@@ -81,8 +89,7 @@ class AccountTests(TestCase):
 
     def test_login_is_throttled(self):
         codes = [
-            self.post("auth/login", identifier="x", password="x").status_code
-            for _ in range(11)
+            self.post("auth/login", identifier="x", password="x").status_code for _ in range(11)
         ]
         self.assertEqual(codes, [400] * 10 + [429])
 
@@ -94,9 +101,7 @@ class AccountTests(TestCase):
         self.assertEqual(response.status_code, 403)
         client.get("/api/auth/csrf/")
         token = client.cookies["csrftoken"].value
-        response = client.post(
-            "/api/auth/login/", data, format="json", HTTP_X_CSRFTOKEN=token
-        )
+        response = client.post("/api/auth/login/", data, format="json", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(response.status_code, 200)
 
     def test_password_reset(self):

@@ -124,9 +124,7 @@ class MyMatchBetView(APIView):
         match = get_object_or_404(Match, pk=pk)
         serializer = MatchBetSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        bet = save(
-            services.save_match_bet, request.user, match, **serializer.validated_data
-        )
+        bet = save(services.save_match_bet, request.user, match, **serializer.validated_data)
         return Response(MatchBetSerializer(bet).data)
 
 

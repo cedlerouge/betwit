@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from itertools import combinations
 
 from django.core.exceptions import ValidationError
@@ -22,7 +22,7 @@ from ..services import (
     settle_rankings,
 )
 
-KICKOFF = datetime(2027, 2, 5, 20, 10, tzinfo=timezone.utc)
+KICKOFF = datetime(2027, 2, 5, 20, 10, tzinfo=UTC)
 BEFORE = KICKOFF - timedelta(seconds=1)
 RESULT = MatchScore(24, 17, 3, 2)
 WRONG = MatchScore(17, 24, 2, 3)
@@ -34,9 +34,7 @@ class BaseTestCase(TestCase):
         self.nations = [Nation.objects.create(name=name) for name in "ABCDEF"]
         self.match = self.add_match(self.nations[0], self.nations[1])
         self.users = [
-            User.objects.create_user(
-                f"joueur{i}", f"joueur{i}@example.com", email_verified=True
-            )
+            User.objects.create_user(f"joueur{i}", f"joueur{i}@example.com", email_verified=True)
             for i in range(3)
         ]
 
@@ -103,7 +101,7 @@ class SaveMatchBetTests(BaseTestCase):
 class SettleMatchTests(BaseTestCase):
     def setUp(self):
         super().setUp()
-        for user, prediction in zip(self.users, [RESULT, RESULT, WRONG]):
+        for user, prediction in zip(self.users, [RESULT, RESULT, WRONG], strict=True):
             save_match_bet(user, self.match, prediction, now=BEFORE)
 
     def test_points(self):
@@ -168,15 +166,12 @@ class RankingTests(BaseTestCase):
     def setUp(self):
         super().setUp()
         self.matches = [self.match] + [
-            self.add_match(home, away)
-            for home, away in list(combinations(self.nations, 2))[1:]
+            self.add_match(home, away) for home, away in list(combinations(self.nations, 2))[1:]
         ]
 
     def bet(self, nations=None, **kwargs):
         kwargs.setdefault("now", BEFORE)
-        return save_ranking_bet(
-            self.users[0], self.competition, nations or self.nations, **kwargs
-        )
+        return save_ranking_bet(self.users[0], self.competition, nations or self.nations, **kwargs)
 
     def test_points_only_when_every_match_is_played(self):
         bet = self.bet(grand_slam=True, lost_every_match=True)
@@ -207,7 +202,7 @@ class RankingTests(BaseTestCase):
 
 class LeaderboardTests(BaseTestCase):
     def test_general_and_circle(self):
-        for user, prediction in zip(self.users, [WRONG, RESULT, RESULT]):
+        for user, prediction in zip(self.users, [WRONG, RESULT, RESULT], strict=True):
             save_match_bet(user, self.match, prediction, now=BEFORE)
         self.finish(self.match)
         rows = leaderboard(self.competition)
@@ -272,6 +267,30 @@ class AdminTests(BaseTestCase):
         self.assertEqual(response.status_code, 302)
         # Cote 7 pour un seul pari : 14 + 4 + 4 + 2
         self.assertEqual(self.points(self.users[0]), 24)
+
+    def test_deleting_the_last_pending_match_settles_the_ranking(self):
+        a, b, c = self.nations[:3]
+        pending = self.add_match(b, a)
+        bet = save_ranking_bet(self.users[0], self.competition, [a, b], now=BEFORE)
+        self.finish(self.match)
+        admin = User.objects.create_superuser("admin", "admin@example.com", "x")
+        self.client.force_login(admin)
+        self.client.post(
+            reverse("admin:competitions_match_delete", args=[pending.pk]), {"post": "yes"}
+        )
+        bet.refresh_from_db()
+        self.assertEqual(bet.points, 21)  # 2 places, vainqueur, classement parfait
+
+        pending = self.add_match(b, c)
+        settle_rankings(self.competition)
+        bet.refresh_from_db()
+        self.assertIsNone(bet.points)
+        self.client.post(
+            reverse("admin:competitions_match_changelist"),
+            {"action": "delete_selected", "_selected_action": [pending.pk], "post": "yes"},
+        )
+        bet.refresh_from_db()
+        self.assertEqual(bet.points, 21)
 
     def test_pages_load(self):
         admin = User.objects.create_superuser("admin", "admin@example.com", "x")

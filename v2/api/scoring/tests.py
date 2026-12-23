@@ -108,8 +108,7 @@ NATIONS = ["A", "B", "C", "D", "E", "F"]
 def round_robin(winner_score=(20, 10, 2, 1)):
     """Chaque nation bat toutes celles qui la suivent dans NATIONS."""
     return [
-        FixtureResult(home, away, score(*winner_score))
-        for home, away in combinations(NATIONS, 2)
+        FixtureResult(home, away, score(*winner_score)) for home, away in combinations(NATIONS, 2)
     ]
 
 

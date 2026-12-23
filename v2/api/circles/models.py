@@ -25,9 +25,7 @@ def transfer_ownership(collector, field, circles, using):
         if heir:
             collector.add_field_update(field, heir.user_id, [circle])
         else:
-            collector.collect(
-                [circle], source=field.remote_field.model, source_attr=field.name
-            )
+            collector.collect([circle], source=field.remote_field.model, source_attr=field.name)
 
 
 class Circle(models.Model):
@@ -57,9 +55,7 @@ class Membership(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships"
     )
-    circle = models.ForeignKey(
-        Circle, on_delete=models.CASCADE, related_name="memberships"
-    )
+    circle = models.ForeignKey(Circle, on_delete=models.CASCADE, related_name="memberships")
     joined_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -68,6 +64,9 @@ class Membership(models.Model):
             models.UniqueConstraint(fields=["user", "circle"], name="one_membership"),
         ]
 
+    def __str__(self):
+        return f"{self.user} : {self.circle}"
+
 
 class JoinRequest(models.Model):
     """Demande en attente de la décision du propriétaire."""
@@ -75,9 +74,7 @@ class JoinRequest(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="join_requests"
     )
-    circle = models.ForeignKey(
-        Circle, on_delete=models.CASCADE, related_name="join_requests"
-    )
+    circle = models.ForeignKey(Circle, on_delete=models.CASCADE, related_name="join_requests")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -85,3 +82,6 @@ class JoinRequest(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "circle"], name="one_join_request"),
         ]
+
+    def __str__(self):
+        return f"{self.user} : {self.circle}"

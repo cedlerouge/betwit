@@ -20,9 +20,7 @@ class MatchBet(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     # Remplis par bets.services.settle_match, vides tant que le match n'est pas terminé.
-    points = models.DecimalField(
-        max_digits=7, decimal_places=2, null=True, editable=False
-    )
+    points = models.DecimalField(max_digits=7, decimal_places=2, null=True, editable=False)
     outcome_correct = models.BooleanField(default=False, editable=False)
     gap_exact = models.BooleanField(default=False, editable=False)
 
@@ -43,9 +41,7 @@ class MatchBet(models.Model):
 
     @property
     def prediction(self) -> MatchScore:
-        return MatchScore(
-            self.home_score, self.away_score, self.home_tries, self.away_tries
-        )
+        return MatchScore(self.home_score, self.away_score, self.home_tries, self.away_tries)
 
 
 class RankingBet(models.Model):
@@ -85,3 +81,6 @@ class RankingBetLine(models.Model):
             models.UniqueConstraint(fields=["bet", "nation"], name="ranking_nation_once"),
             models.UniqueConstraint(fields=["bet", "position"], name="ranking_position_once"),
         ]
+
+    def __str__(self):
+        return f"{self.position}. {self.nation}"
