@@ -59,7 +59,7 @@ settle_match(done)
 				await page.screenshot({ path: `${process.env.SHOTS}/${colorScheme}${name}.png` });
 			}
 		};
-		for (const path of ['/', '/register', '/rules']) await audit(path);
+		for (const path of ['/', '/register', '/rules', '/legal', '/privacy']) await audit(path);
 		await page.goto('/login');
 		await login(page, player);
 		const link = (home: string, away: string) =>

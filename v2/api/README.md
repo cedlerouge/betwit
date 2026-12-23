@@ -50,3 +50,9 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
 Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points.
+
+## Tâche quotidienne
+
+    python manage.py purge_expired
+
+Efface les sessions et les adresses IP expirées. À programmer chaque jour en production : la page de confidentialité annonce ces durées.

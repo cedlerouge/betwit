@@ -25,6 +25,17 @@ Les tests de bout en bout lancent l'API et l'interface sur une base jetable (`e2
 - relayer `/api/`, `/admin/` et `/static/` vers Django ;
 - servir `build/200.html` pour toute autre adresse sans fichier.
 
+Les mentions légales se renseignent au moment de construire, par variables d'environnement ou dans `.env.production.local` (ignoré par git) :
+
+| Variable                    | Contenu                                                                   |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `VITE_LEGAL_CONTACT`        | E-mail de contact, public (obligatoire)                                   |
+| `VITE_LEGAL_HOST`           | Hébergeur : nom, adresse, téléphone (obligatoire)                         |
+| `VITE_LEGAL_EMAIL_PROVIDER` | Service d'envoi des e-mails (obligatoire)                                 |
+| `VITE_LEGAL_PUBLISHER`      | Nom de l'éditeur ; vide, la page indique un particulier non professionnel |
+
+Une valeur obligatoire absente s'affiche « À compléter » sur `/legal` et `/privacy`. Toute nouvelle donnée enregistrée, cookie ou prestataire doit être ajouté à `/privacy`.
+
 ## Repères
 
 - `src/lib/api.ts` : appels à l'API et erreurs.

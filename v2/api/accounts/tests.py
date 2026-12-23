@@ -1,9 +1,13 @@
 import re
+from datetime import timedelta
 from unittest import mock
 
 from django.core import mail
 from django.core.cache import cache
+from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .emails import make_verification_token
@@ -125,3 +129,19 @@ class AccountTests(TestCase):
         self.assertEqual(self.post("me/delete", password="faux").status_code, 400)
         self.assertEqual(self.post("me/delete", password=PASSWORD).status_code, 204)
         self.assertFalse(User.objects.exists())
+
+
+class PurgeExpiredTests(TestCase):
+    def test_only_expired_entries_are_deleted(self):
+        cache.clear()
+        cache.set("current", 1, timeout=3600)
+        cache.set("expired", 1, timeout=3600)
+        past = connection.ops.adapt_datetimefield_value(timezone.now() - timedelta(hours=2))
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE django_cache SET expires = %s WHERE cache_key LIKE %s", [past, "%expired"]
+            )
+            call_command("purge_expired")
+            cursor.execute("SELECT cache_key FROM django_cache")
+            keys = [row[0] for row in cursor.fetchall()]
+        self.assertEqual(keys, [":1:current"])

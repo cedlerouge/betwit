@@ -92,9 +92,15 @@
 	{@render children()}
 </main>
 
+<footer>
+	<a href="/legal">Mentions légales</a>
+	<a href="/privacy">Confidentialité</a>
+</footer>
+
 <style>
 	header,
 	main,
+	footer,
 	.notice {
 		width: 100%;
 		max-width: var(--column);
@@ -136,8 +142,20 @@
 		fill: currentColor;
 	}
 	main {
-		padding-block: 1rem 7rem;
+		padding-block: 1rem 3rem;
 		outline: none;
+	}
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.5rem;
+		/* Laisse la place à la barre d'onglets fixe. */
+		padding-bottom: 6rem;
+		font-size: 0.875rem;
+	}
+	footer a {
+		padding-block: 0.75rem;
+		color: var(--muted);
 	}
 	.notice {
 		display: grid;
@@ -205,6 +223,9 @@
 		}
 		main {
 			padding-block: 2rem 4rem;
+		}
+		footer {
+			padding-bottom: 2rem;
 		}
 	}
 </style>

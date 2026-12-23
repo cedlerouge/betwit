@@ -69,5 +69,8 @@
 	{#if form.fields.timezone}<p class="error">{form.fields.timezone.join(' ')}</p>{/if}
 	{#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
 	<button class="button" disabled={form.busy}>Créer mon compte</button>
+	<p class="muted">
+		Vos données servent uniquement au jeu : <a href="/privacy">Confidentialité</a>.
+	</p>
 	<p>Déjà inscrit ? <a href="/login?next={encodeURIComponent(next)}">Se connecter</a></p>
 </form>
