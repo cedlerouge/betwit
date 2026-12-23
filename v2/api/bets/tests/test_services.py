@@ -11,8 +11,8 @@ from circles.models import Circle, Membership
 from competitions.models import Competition, Match, Nation
 from scoring import MatchScore
 
-from .models import MatchBet
-from .services import (
+from ..models import MatchBet
+from ..services import (
     BetClosed,
     BetError,
     leaderboard,

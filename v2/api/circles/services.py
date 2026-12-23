@@ -2,6 +2,7 @@
 
 from django.db import transaction
 
+from .emails import notify_join_request
 from .models import Circle, JoinRequest, Membership, new_invite_code
 
 
@@ -20,12 +21,15 @@ def create_circle(owner, name):
     return circle
 
 
-@transaction.atomic
 def request_to_join(user, circle):
-    circle = _lock(circle)
-    if circle.memberships.filter(user=user).exists():
-        raise CircleError("Vous êtes déjà membre de cette équipe.")
-    return JoinRequest.objects.get_or_create(user=user, circle=circle)[0]
+    with transaction.atomic():
+        circle = _lock(circle)
+        if circle.memberships.filter(user=user).exists():
+            raise CircleError("Vous êtes déjà membre de cette équipe.")
+        join_request, created = JoinRequest.objects.get_or_create(user=user, circle=circle)
+    if created:  # Hors transaction : l'envoi peut être lent
+        notify_join_request(join_request)
+    return join_request
 
 
 @transaction.atomic

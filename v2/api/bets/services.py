@@ -91,6 +91,19 @@ def save_ranking_bet(
     return bet
 
 
+def visible_odds(match, now):
+    """Cotes par issue, ou None avant le coup d'envoi et sans aucun pari.
+
+    Entre le coup d'envoi et le résultat, les paris sont fermés : les cotes
+    calculées ici sont celles que settle_match enregistrera.
+    """
+    if now < match.kickoff or match.status == Match.Status.CANCELLED:
+        return None
+    if match.odds_home is not None:
+        return match.odds
+    return match_odds(bet.prediction for bet in match.bets.all()) or None
+
+
 @transaction.atomic
 def settle_match(match):
     """Recalcule les points d'un match. Peut être relancé sans doublon.

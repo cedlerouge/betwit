@@ -2,6 +2,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from accounts.permissions import EmailVerified
@@ -103,6 +104,11 @@ class InvitationView(APIView):
     """Page ouverte par le lien d'invitation."""
 
     permission_classes = [EmailVerified]
+    throttle_scope = "join"
+
+    def get_throttles(self):
+        # Chaque demande envoie un e-mail au propriétaire.
+        return [ScopedRateThrottle()] if self.request.method == "POST" else []
 
     def get(self, request, code):
         circle = get_object_or_404(Circle.objects.select_related("owner"), invite_code=code)

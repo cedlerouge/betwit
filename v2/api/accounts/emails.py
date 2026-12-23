@@ -1,4 +1,4 @@
-"""E-mails de vérification et de réinitialisation du mot de passe."""
+"""E-mails envoyés aux joueurs."""
 
 import logging
 
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 SALT = "accounts.verify-email"
 
 
-def _send(user, subject, body):
+def send(user, subject, body):
     """Un envoi raté est journalisé : le joueur peut le redemander."""
     try:
         send_mail(subject, body, None, [user.email])
@@ -32,7 +32,7 @@ def read_verification_token(token):
 
 def send_verification(user):
     link = f"{settings.FRONTEND_URL}/verify-email?token={make_verification_token(user)}"
-    _send(
+    send(
         user,
         "Confirmez votre adresse e-mail",
         f"Bonjour {user.username},\n\n"
@@ -44,7 +44,7 @@ def send_verification(user):
 def send_password_reset(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
-    _send(
+    send(
         user,
         "Réinitialisez votre mot de passe",
         f"Bonjour {user.username},\n\n"

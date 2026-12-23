@@ -143,6 +143,7 @@ REST_FRAMEWORK = {
         "register": "10/hour",
         "email": "5/hour",
         "token": "20/hour",
+        "join": "10/hour",
     },
     # Nombre de proxys devant l'API. À 0, X-Forwarded-For est ignoré.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),

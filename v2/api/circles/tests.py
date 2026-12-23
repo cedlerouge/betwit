@@ -1,3 +1,5 @@
+from django.core import mail
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -10,6 +12,7 @@ from .services import create_circle
 
 class CircleTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.owner, self.second, self.third, self.outsider = (
             User.objects.create_user(name, f"{name}@example.com", email_verified=True)
             for name in ("owner", "second", "third", "outsider")
@@ -49,6 +52,10 @@ class CircleTests(TestCase):
         for _ in range(2):  # Une seconde demande ne crée pas de doublon
             self.assertEqual(client.post(self.invitation).status_code, 202)
         self.assertEqual(client.get(self.invitation).data["state"], "pending")
+        (message,) = mail.outbox  # Un seul e-mail, au propriétaire
+        self.assertEqual(message.to, ["owner@example.com"])
+        self.assertIn("outsider", message.body)
+        self.assertIn(f"/circles/{self.circle.pk}/requests", message.body)
         self.assertNotIn(self.outsider, self.members())
         self.assertEqual(client.get(self.url).status_code, 404)
 
@@ -69,6 +76,12 @@ class CircleTests(TestCase):
         self.assertEqual(self.as_user(self.owner).delete(url).status_code, 204)
         self.assertNotIn(self.outsider, self.members())
         self.assertFalse(JoinRequest.objects.exists())
+
+    def test_join_requests_are_throttled(self):
+        client = self.as_user(self.outsider)
+        codes = [client.post(self.invitation).status_code for _ in range(11)]
+        self.assertEqual(codes, [202] * 10 + [429])
+        self.assertEqual(client.get(self.invitation).status_code, 200)
 
     def test_request_of_another_circle(self):
         other = create_circle(self.outsider, "Autre")

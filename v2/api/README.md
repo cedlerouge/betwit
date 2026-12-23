@@ -31,5 +31,15 @@ Autres variables : `FRONTEND_URL` (liens des e-mails), `EMAIL_HOST`, `EMAIL_PORT
 | `DELETE /api/circles/{id}/members/{user}/` | Quitter ou retirer |
 | `GET /api/circles/{id}/requests/`, `POST, DELETE .../requests/{id}/` | Lister, accepter, refuser |
 | `GET, POST /api/invitations/{code}/` | Voir l'invitation, demander à entrer |
+| `GET /api/competitions/`, `GET /api/competitions/{id}/` | Compétitions, nations engagées (public) |
+| `GET /api/competitions/{id}/matches/`, `GET /api/matches/{id}/` | Matchs avec mon pari, et la cote après le coup d'envoi (public) |
+| `GET /api/competitions/{id}/standings/` | Classement des nations (public) |
+| `PUT /api/matches/{id}/bet/` | Créer ou modifier mon pari |
+| `GET /api/matches/{id}/bets/` | Paris de tous, après le coup d'envoi |
+| `GET, PUT /api/competitions/{id}/ranking-bet/` | Mon pari de classement |
+| `GET /api/competitions/{id}/ranking-bets/` | Ceux de tous, après le premier coup d'envoi |
+| `GET /api/competitions/{id}/leaderboard/` | Classement des joueurs, ma ligne dans `me` |
+
+`bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
 Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points.
