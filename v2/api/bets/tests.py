@@ -34,7 +34,9 @@ class BaseTestCase(TestCase):
         self.nations = [Nation.objects.create(name=name) for name in "ABCDEF"]
         self.match = self.add_match(self.nations[0], self.nations[1])
         self.users = [
-            User.objects.create_user(f"joueur{i}", f"joueur{i}@example.com")
+            User.objects.create_user(
+                f"joueur{i}", f"joueur{i}@example.com", email_verified=True
+            )
             for i in range(3)
         ]
 
@@ -70,6 +72,13 @@ class SaveMatchBetTests(BaseTestCase):
         save_match_bet(self.users[0], self.match, RESULT, now=BEFORE)
         save_match_bet(self.users[0], self.match, WRONG, now=BEFORE)
         self.assertEqual(MatchBet.objects.get().prediction, WRONG)
+
+    def test_email_must_be_verified(self):
+        self.users[0].email_verified = False
+        with self.assertRaises(BetError):
+            save_match_bet(self.users[0], self.match, RESULT, now=BEFORE)
+        with self.assertRaises(BetError):
+            save_ranking_bet(self.users[0], self.competition, self.nations[:2], now=BEFORE)
 
     def test_closed_at_exact_kickoff(self):
         with self.assertRaises(BetClosed):

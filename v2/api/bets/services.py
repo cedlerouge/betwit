@@ -33,9 +33,15 @@ class BetClosed(BetError):
     """Pari envoyé trop tard."""
 
 
+def _check_verified(user):
+    if not user.email_verified:
+        raise BetError("Vérifiez votre adresse e-mail avant de parier.")
+
+
 @transaction.atomic
 def save_match_bet(user, match, prediction: MatchScore, surprise_accepted=False, now=None):
     """Crée ou modifie le pari de `user`, jusqu'au coup d'envoi."""
+    _check_verified(user)
     match = Match.objects.select_for_update().get(pk=match.pk)
     if not match.is_open(now or timezone.now()):
         raise BetClosed("Les paris sont fermés pour ce match.")
@@ -60,6 +66,7 @@ def save_ranking_bet(
     user, competition, nations, grand_slam=False, lost_every_match=False, now=None
 ):
     """Crée ou modifie le classement pronostiqué, jusqu'au premier coup d'envoi."""
+    _check_verified(user)
     competition = Competition.objects.select_for_update().get(pk=competition.pk)
     deadline = competition.ranking_deadline
     if deadline is None or (now or timezone.now()) >= deadline:

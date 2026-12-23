@@ -1,0 +1,122 @@
+import re
+from unittest import mock
+
+from django.core import mail
+from django.core.cache import cache
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from .emails import make_verification_token
+from .models import User
+
+PASSWORD = "essai-transforme-80"
+
+
+class AccountTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient()
+
+    def post(self, path, **data):
+        return self.client.post(f"/api/{path}/", data, format="json")
+
+    def register(self, **data):
+        return self.post(
+            "auth/register",
+            **{"username": "Lea", "email": "lea@example.com", "password": PASSWORD, **data},
+        )
+
+    def test_register_then_verify(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 201)
+        self.assertNotIn("password", response.data)
+        self.assertFalse(self.client.get("/api/me/").data["email_verified"])
+
+        token = re.search(r"token=(\S+)", mail.outbox[0].body)[1]
+        self.assertEqual(self.post("auth/verify-email", token=token).status_code, 204)
+        self.assertTrue(self.client.get("/api/me/").data["email_verified"])
+
+    def test_register_refusals(self):
+        User.objects.create_user("Lea", "lea@example.com", PASSWORD)
+        cases = [
+            {"username": "lea", "email": "autre@example.com"},
+            {"username": "autre", "email": "LEA@example.com"},
+            {"username": "a@b", "email": "autre@example.com"},
+            {"username": "autre", "email": "autre@example.com", "password": "12345678"},
+            {"username": "autre", "email": "autre@example.com", "timezone": "Mars/Base"},
+        ]
+        for data in cases:
+            with self.subTest(data=data):
+                self.assertEqual(self.register(**data).status_code, 400)
+
+    def test_cannot_register_as_verified_or_staff(self):
+        self.register(email_verified=True, is_staff=True)
+        user = User.objects.get()
+        self.assertFalse(user.email_verified or user.is_staff)
+        self.client.patch("/api/me/", {"email_verified": True}, format="json")
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_failed_email_does_not_block_registration(self):
+        with mock.patch("accounts.emails.send_mail", side_effect=OSError):
+            with self.assertLogs("accounts.emails", "ERROR"):
+                self.assertEqual(self.register().status_code, 201)
+
+    def test_bad_or_expired_verification_token(self):
+        user = User.objects.create_user("Lea", "lea@example.com", PASSWORD)
+        token = make_verification_token(user)
+        self.assertEqual(self.post("auth/verify-email", token=token + "x").status_code, 400)
+        with self.settings(EMAIL_VERIFICATION_MAX_AGE=-1):
+            self.assertEqual(self.post("auth/verify-email", token=token).status_code, 400)
+
+    def test_login_by_username_or_email(self):
+        User.objects.create_user("Lea", "lea@example.com", PASSWORD)
+        for identifier in ("lea", "LEA@example.com"):
+            response = self.post("auth/login", identifier=identifier, password=PASSWORD)
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.post("auth/logout").status_code, 204)
+        self.assertEqual(self.client.get("/api/me/").status_code, 403)
+        response = self.post("auth/login", identifier="lea", password="faux")
+        self.assertEqual(response.status_code, 400)
+
+    def test_login_is_throttled(self):
+        codes = [
+            self.post("auth/login", identifier="x", password="x").status_code
+            for _ in range(11)
+        ]
+        self.assertEqual(codes, [400] * 10 + [429])
+
+    def test_login_requires_csrf(self):
+        client = APIClient(enforce_csrf_checks=True)
+        User.objects.create_user("Lea", "lea@example.com", PASSWORD)
+        data = {"identifier": "lea", "password": PASSWORD}
+        response = client.post("/api/auth/login/", data, format="json")
+        self.assertEqual(response.status_code, 403)
+        client.get("/api/auth/csrf/")
+        token = client.cookies["csrftoken"].value
+        response = client.post(
+            "/api/auth/login/", data, format="json", HTTP_X_CSRFTOKEN=token
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_password_reset(self):
+        User.objects.create_user("Lea", "lea@example.com", PASSWORD)
+        unknown = self.post("auth/password-reset", email="inconnu@example.com")
+        self.assertEqual((unknown.status_code, len(mail.outbox)), (204, 0))
+        self.post("auth/password-reset", email="lea@example.com")
+        uid, token = re.search(r"uid=(\S+)&token=(\S+)", mail.outbox[0].body).groups()
+
+        new = "melee-ouverte-2027"
+        data = {"uid": uid, "token": token, "password": new}
+        self.assertEqual(self.post("auth/password-reset/confirm", **data).status_code, 204)
+        self.assertTrue(User.objects.get().check_password(new))
+        self.assertTrue(User.objects.get().email_verified)
+        self.assertEqual(self.post("auth/password-reset/confirm", **data).status_code, 400)
+        data["uid"] = "%%%"
+        self.assertEqual(self.post("auth/password-reset/confirm", **data).status_code, 400)
+
+    def test_delete_account_requires_password(self):
+        self.register()
+        self.assertEqual(self.post("me/delete", password="faux").status_code, 400)
+        self.assertEqual(self.post("me/delete", password=PASSWORD).status_code, 204)
+        self.assertFalse(User.objects.exists())

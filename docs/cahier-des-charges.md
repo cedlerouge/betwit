@@ -72,7 +72,10 @@ Les points ne sont calculés que pour un match marqué « terminé ». Corriger 
 2. Matchs : calendrier à l'heure du joueur, saisie et modification des paris.
 3. Classement final : saisie avant le 5 février.
 4. Classements : général, par équipe d'amis, nations.
-5. Équipes d'amis : création, lien d'invitation, départ, retrait d'un membre par le créateur.
+5. Équipes d'amis : création, lien d'invitation, demande acceptée ou refusée par le propriétaire, départ, retrait d'un membre.
+   - Le propriétaire peut changer le lien, ce qui désactive l'ancien.
+   - S'il part ou supprime son compte, l'équipe passe au plus ancien membre. Sans autre membre, elle est supprimée.
+   - Un e-mail vérifié est nécessaire pour parier, créer une équipe ou en rejoindre une.
 6. Statistiques : forme sur 5 matchs, confrontations directes, moyennes de points et d'essais.
 7. Organisateur (admin Django) : matchs, résultats, pari surprise, modération.
 
@@ -87,6 +90,7 @@ Coupe du monde (poules et phase finale), import automatique des résultats, noti
 | User | pseudo, e-mail, fuseau horaire |
 | Circle (équipe d'amis) | nom, créateur, code d'invitation |
 | Membership | user, circle, date |
+| JoinRequest | user, circle, date. Demande en attente |
 | Competition | nom, année, état (le début est le premier coup d'envoi) |
 | Nation | nom, drapeau |
 | Match | compétition, phase, date UTC, nations, scores, essais, état, pari surprise (texte, gain, perte, réalisé ou non) |
