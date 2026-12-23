@@ -1,0 +1,204 @@
+"""Enregistrement des paris et calcul des points en base.
+
+Les règles elles-mêmes sont dans le paquet `scoring`.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Count, Q, Sum
+from django.utils import timezone
+
+from accounts.models import User
+from competitions.models import Competition, Match
+from scoring import (
+    FixtureResult,
+    MatchScore,
+    Outcome,
+    match_odds,
+    ranking_points,
+    score_bet,
+    standings,
+)
+
+from .models import MatchBet, RankingBet, RankingBetLine
+
+
+class BetError(ValueError):
+    """Pari invalide."""
+
+
+class BetClosed(BetError):
+    """Pari envoyé trop tard."""
+
+
+@transaction.atomic
+def save_match_bet(user, match, prediction: MatchScore, surprise_accepted=False, now=None):
+    """Crée ou modifie le pari de `user`, jusqu'au coup d'envoi."""
+    match = Match.objects.select_for_update().get(pk=match.pk)
+    if not match.is_open(now or timezone.now()):
+        raise BetClosed("Les paris sont fermés pour ce match.")
+    if surprise_accepted and not match.surprise_text:
+        raise BetError("Ce match n'a pas de pari surprise.")
+    bet, _ = MatchBet.objects.update_or_create(
+        user=user,
+        match=match,
+        defaults={
+            "home_score": prediction.home_score,
+            "away_score": prediction.away_score,
+            "home_tries": prediction.home_tries,
+            "away_tries": prediction.away_tries,
+            "surprise_accepted": surprise_accepted,
+        },
+    )
+    return bet
+
+
+@transaction.atomic
+def save_ranking_bet(
+    user, competition, nations, grand_slam=False, lost_every_match=False, now=None
+):
+    """Crée ou modifie le classement pronostiqué, jusqu'au premier coup d'envoi."""
+    competition = Competition.objects.select_for_update().get(pk=competition.pk)
+    deadline = competition.ranking_deadline
+    if deadline is None or (now or timezone.now()) >= deadline:
+        raise BetClosed("Les paris sur le classement sont fermés.")
+
+    pairs = competition.matches.values_list("home_id", "away_id")
+    expected = {nation_id for pair in pairs for nation_id in pair}
+    ids = [nation.pk for nation in nations]
+    if len(ids) != len(set(ids)) or set(ids) != expected:
+        raise BetError("Classez chaque nation de la compétition exactement une fois.")
+
+    bet, _ = RankingBet.objects.update_or_create(
+        user=user,
+        competition=competition,
+        defaults={"grand_slam": grand_slam, "lost_every_match": lost_every_match},
+    )
+    bet.lines.all().delete()
+    RankingBetLine.objects.bulk_create(
+        RankingBetLine(bet=bet, nation_id=pk, position=position)
+        for position, pk in enumerate(ids, start=1)
+    )
+    return bet
+
+
+@transaction.atomic
+def settle_match(match):
+    """Recalcule les points d'un match. Peut être relancé sans doublon.
+
+    Un match prévu ou annulé n'a ni cote ni points.
+    """
+    match = Match.objects.select_for_update().get(pk=match.pk)
+    bets = list(match.bets.all())
+
+    if match.status == Match.Status.FINISHED:
+        if match.odds_home is None and bets:
+            _store_odds(match, match_odds(bet.prediction for bet in bets))
+        outcome_odds = match.odds[match.result.outcome]
+        for bet in bets:
+            scored = score_bet(
+                bet.prediction,
+                match.result,
+                outcome_odds,
+                match.surprise,
+                bet.surprise_accepted,
+            )
+            bet.points = scored.points
+            bet.outcome_correct = scored.outcome_correct
+            bet.gap_exact = scored.gap_exact
+    else:
+        _store_odds(match, {})
+        for bet in bets:
+            bet.points = None
+            bet.outcome_correct = False
+            bet.gap_exact = False
+
+    MatchBet.objects.bulk_update(bets, ["points", "outcome_correct", "gap_exact"])
+
+
+def _store_odds(match, odds):
+    match.odds_home = odds.get(Outcome.HOME)
+    match.odds_draw = odds.get(Outcome.DRAW)
+    match.odds_away = odds.get(Outcome.AWAY)
+    match.save(update_fields=["odds_home", "odds_draw", "odds_away"])
+
+
+def competition_standings(competition):
+    """Classement des nations, sur les seuls matchs terminés de la compétition."""
+    finished = competition.matches.filter(status=Match.Status.FINISHED)
+    return standings(
+        FixtureResult(match.home, match.away, match.result)
+        for match in finished.select_related("home", "away")
+    )
+
+
+@transaction.atomic
+def settle_rankings(competition):
+    """Calcule les paris de classement une fois tous les matchs joués."""
+    bets = list(competition.ranking_bets.prefetch_related("lines__nation"))
+    pending = competition.matches.filter(status=Match.Status.SCHEDULED).exists()
+    final = [] if pending else competition_standings(competition)
+    nations = {standing.nation for standing in final}
+
+    for bet in bets:
+        predicted = [line.nation for line in bet.lines.all()]
+        # Une nation dont tous les matchs sont annulés empêche tout classement.
+        if final and set(predicted) == nations:
+            bet.points = ranking_points(
+                predicted, final, bet.grand_slam, bet.lost_every_match
+            )
+        else:
+            bet.points = None
+    RankingBet.objects.bulk_update(bets, ["points"])
+
+
+@dataclass(frozen=True)
+class LeaderboardRow:
+    rank: int
+    user: User
+    points: Decimal
+    correct_outcomes: int
+    exact_gaps: int
+
+
+def leaderboard(competition, circle=None):
+    """Classement des joueurs, ou des membres d'une équipe d'amis.
+
+    Égalité : bonnes issues, puis écarts exacts. Sinon, même rang.
+    """
+    settled = Q(match__competition=competition, points__isnull=False)
+    match_totals = {
+        row["user"]: row
+        for row in MatchBet.objects.filter(settled)
+        .values("user")
+        .annotate(
+            total=Sum("points"),
+            correct=Count("pk", filter=Q(outcome_correct=True)),
+            exact=Count("pk", filter=Q(gap_exact=True)),
+        )
+    }
+    ranking_totals = dict(
+        competition.ranking_bets.filter(points__isnull=False).values_list("user", "points")
+    )
+
+    if circle is not None:
+        users = User.objects.filter(memberships__circle=circle)
+    else:
+        users = User.objects.filter(pk__in=match_totals.keys() | ranking_totals.keys())
+
+    entries = []
+    for user in users:
+        totals = match_totals.get(user.pk, {"total": 0, "correct": 0, "exact": 0})
+        points = Decimal(totals["total"]) + ranking_totals.get(user.pk, 0)
+        entries.append(((points, totals["correct"], totals["exact"]), user))
+    entries.sort(key=lambda entry: (*(-value for value in entry[0]), entry[1].username))
+
+    rows = []
+    previous = None
+    for index, (key, user) in enumerate(entries, start=1):
+        rank = rows[-1].rank if key == previous else index
+        rows.append(LeaderboardRow(rank, user, *key))
+        previous = key
+    return rows

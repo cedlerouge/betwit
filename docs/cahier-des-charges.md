@@ -85,9 +85,9 @@ Coupe du monde (poules et phase finale), import automatique des résultats, noti
 | Objet | Contenu principal |
 |---|---|
 | User | pseudo, e-mail, fuseau horaire |
-| Group (équipe d'amis) | nom, créateur, code d'invitation |
-| Membership | user, group, date |
-| Competition | nom, année, début, état |
+| Circle (équipe d'amis) | nom, créateur, code d'invitation |
+| Membership | user, circle, date |
+| Competition | nom, année, état (le début est le premier coup d'envoi) |
 | Nation | nom, drapeau |
 | Match | compétition, phase, date UTC, nations, scores, essais, état, pari surprise (texte, gain, perte, réalisé ou non) |
 | MatchBet | user, match, scores, essais, pari surprise accepté, points. Unique par (user, match) |
