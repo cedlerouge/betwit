@@ -14,6 +14,22 @@ Refonte de Betwit : pronostics rugby à points, en PWA.
 
 L'ancienne application, à la racine du dépôt, reste inchangée.
 
+## Essai local, sans HTTPS
+
+    docker compose --env-file local.env up -d --build --wait api web tasks mail
+    docker compose --env-file local.env exec api python manage.py create_six_nations_2027
+    docker compose --env-file local.env exec api python manage.py createsuperuser
+
+- Le site : http://localhost:8080
+- Les e-mails envoyés, avec leurs liens : http://localhost:8025
+- Tout arrêter et effacer : `docker compose --env-file local.env down -v`
+
+Cette base est séparée de celle de production. Pour essayer depuis un téléphone du même réseau, placer l'adresse de l'ordinateur devant la première commande, puis n'utiliser que cette adresse :
+
+    FRONTEND_URL=http://192.168.1.10:8080 docker compose --env-file local.env up ...
+
+Sans HTTPS, le téléphone ne propose ni l'installation complète, ni le mode hors ligne, ni la copie automatique du lien d'invitation.
+
 ## Mise en ligne
 
 Il faut un serveur avec Docker Compose, les ports 80 et 443 ouverts, et un nom de domaine qui pointe vers lui.

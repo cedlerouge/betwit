@@ -47,6 +47,11 @@ code=$(curl -s -o "$out" -w '%{http_code}' "$URL/api/auth/register/" \
 	-d '{"username":"smoke","email":"smoke@example.com","password":"essai-transforme-80"}')
 [ "$code" = 201 ] || { echo "ÉCHEC inscription : $code"; cat "$out"; exit 1; }
 echo "ok inscription"
+if curl -s -i "$URL/api/auth/csrf/" | grep -qi '; *secure'; then
+	echo "ÉCHEC : cookie réservé au HTTPS sur une adresse HTTP"
+	exit 1
+fi
+echo "ok cookies sans HTTPS"
 if compose exec -T db psql -U betwit -c 'select cache_key from django_cache' | grep -q 6.6.6.6; then
 	echo "ÉCHEC : l'adresse IP peut être falsifiée"
 	exit 1

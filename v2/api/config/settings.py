@@ -115,8 +115,10 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-SESSION_COOKIE_SECURE = not DEBUG
-CSRF_COOKIE_SECURE = not DEBUG
+# Une adresse en http:// (essai local) désactive ce que seul le HTTPS permet.
+HTTPS = FRONTEND_URL.startswith("https://")
+SESSION_COOKIE_SECURE = HTTPS
+CSRF_COOKIE_SECURE = HTTPS
 
 # Mentions légales, affichées par l'interface. Vides, elles sont signalées « À compléter ».
 LEGAL = {
