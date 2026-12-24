@@ -18,6 +18,7 @@ L'ancienne application, à la racine du dépôt, reste inchangée.
 
     docker compose --env-file local.env up -d --build --wait api web tasks mail
     docker compose --env-file local.env exec api python manage.py create_six_nations_2027
+    docker compose --env-file local.env exec api python manage.py import_six_nations_history
     docker compose --env-file local.env exec api python manage.py createsuperuser
 
 - Le site : http://localhost:8080
@@ -37,6 +38,7 @@ Il faut un serveur avec Docker Compose, les ports 80 et 443 ouverts, et un nom d
     cp .env.example .env      # puis remplir
     docker compose up -d --build --wait api web tasks
     docker compose exec api python manage.py create_six_nations_2027
+    docker compose exec api python manage.py import_six_nations_history
     docker compose exec api python manage.py createsuperuser
 
 Caddy obtient et renouvelle seul le certificat HTTPS. Les résultats se saisissent dans `/admin/`.

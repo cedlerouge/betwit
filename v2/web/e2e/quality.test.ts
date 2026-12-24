@@ -47,6 +47,9 @@ settle_match(done)
 		const audit = async (path: string) => {
 			await page.goto(path);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+			// Les statistiques sont repliées : on les ouvre pour les contrôler aussi.
+			const stats = page.getByText('Statistiques pour vous aider');
+			if (await stats.isVisible()) await stats.click();
 			const result = await new AxeBuilder({ page }).analyze();
 			for (const v of result.violations)
 				violations.push(`${path} ${v.id}: ${v.nodes.map((n) => n.target).join(' | ')}`);

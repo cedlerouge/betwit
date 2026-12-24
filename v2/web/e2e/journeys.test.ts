@@ -149,3 +149,14 @@ test('pronostiquer le classement final', async ({ page }) => {
 	await expect(nations.first()).toContainText('France');
 	await expect(page.getByRole('checkbox', { name: /France gagne/ })).toBeChecked();
 });
+
+test('consulter les statistiques sans compte', async ({ page }) => {
+	resetCalendar();
+	await page.goto('/');
+	await matchLink(page, 'Irlande', 'Angleterre').click();
+	const table = page.getByRole('table', { name: 'Dernières confrontations' });
+	await expect(table).toBeHidden();
+	await page.getByText('Statistiques pour vous aider').click();
+	await expect(table.getByRole('row').nth(1)).toContainText('Angleterre 21–42 Irlande');
+	await expect(page.getByRole('row', { name: /Points marqués/ })).toBeVisible();
+});

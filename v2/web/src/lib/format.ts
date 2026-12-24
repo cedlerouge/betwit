@@ -13,6 +13,10 @@ function formatter(timeZone: string, options: Intl.DateTimeFormatOptions) {
 export const day = (iso: string, timeZone: string) =>
 	formatter(timeZone, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
 
+/** « mars 2026 », abrégé si le mois est long. */
+export const monthAndYear = (iso: string, timeZone: string) =>
+	formatter(timeZone, { month: 'short', year: 'numeric' }).format(new Date(iso));
+
 export const time = (iso: string, timeZone: string) =>
 	formatter(timeZone, { hour: '2-digit', minute: '2-digit' })
 		.format(new Date(iso))

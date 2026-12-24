@@ -19,6 +19,9 @@ trap finish EXIT
 
 compose up -d --build --wait api web tasks
 
+compose exec -T api python manage.py create_six_nations_2027
+compose exec -T api python manage.py import_six_nations_history
+
 # check <chemin> <code attendu> <texte attendu dans l'en-tête ou la page>
 check() {
 	code=$(curl -s -i -o "$out" -w '%{http_code}' "$URL$1")
@@ -34,6 +37,7 @@ check /matches/1 200 '<title>\|sveltekit'
 check /service-worker.js 200 'javascript'
 check /_app/absent.js 404 ''
 check /api/health/ 200 'ok'
+check /api/matches/1/stats/ 200 '"since":2017'
 check /api/legal/ 200 'contact@example.com'
 check /api/me/ 403 'json'
 check /admin/login/ 200 'csrfmiddlewaretoken'

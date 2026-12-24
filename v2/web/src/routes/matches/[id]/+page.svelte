@@ -2,6 +2,7 @@
 	import BetForm from '#lib/components/BetForm.svelte';
 	import CircleFilter from '#lib/components/CircleFilter.svelte';
 	import GapLine from '#lib/components/GapLine.svelte';
+	import MatchStats from '#lib/components/MatchStats.svelte';
 	import { dayAndTime, number, points } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -30,6 +31,14 @@
 			</div>
 		{:else if data.me.email_verified}
 			{#key match.id}<BetForm {match} />{/key}
+		{/if}
+		{#if data.stats}
+			<MatchStats
+				stats={data.stats}
+				home={match.home.name}
+				away={match.away.name}
+				timeZone={data.timeZone}
+			/>
 		{/if}
 	{:else if match.status === 'cancelled'}
 		<p>Ce match est annulé. Les paris ne rapportent aucun point.</p>

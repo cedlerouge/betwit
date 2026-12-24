@@ -50,6 +50,33 @@ export interface Match {
 	my_bet: MatchBet | null;
 }
 
+export interface PastMatch extends Score {
+	id: number;
+	kickoff: string;
+	home: string;
+	away: string;
+}
+
+/** Moyennes par match, null sans match enregistré. */
+export interface TeamForm {
+	matches: PastMatch[];
+	scored: number | null;
+	conceded: number | null;
+	tries: number | null;
+}
+
+export interface MatchStats {
+	home: TeamForm;
+	away: TeamForm;
+	meetings: {
+		since: number | null;
+		home_wins: number;
+		draws: number;
+		away_wins: number;
+		matches: PastMatch[];
+	};
+}
+
 export interface PlayerBet extends MatchBet {
 	username: string;
 }

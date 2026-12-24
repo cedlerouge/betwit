@@ -16,7 +16,7 @@ from bets.services import save_match_bet, settle_match
 from competitions.models import Match
 from scoring import MatchScore
 def match(home, away):
-    return Match.objects.get(home__name=home, away__name=away)
+    return Match.objects.get(competition__year=2027, home__name=home, away__name=away)
 `;
 	execFileSync(python, ['manage.py', 'shell', '-v0', '-c', prelude + code], {
 		cwd: api,
@@ -27,7 +27,7 @@ def match(home, away):
 /** Place tous les matchs dans le futur, quelle que soit la date du jour. */
 export function resetCalendar() {
 	django(`
-for index, m in enumerate(Match.objects.order_by("pk")):
+for index, m in enumerate(Match.objects.filter(competition__year=2027).order_by("pk")):
     m.kickoff = timezone.now() + timedelta(days=index + 1)
     m.status = "scheduled"
     m.save()

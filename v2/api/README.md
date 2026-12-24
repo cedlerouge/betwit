@@ -6,6 +6,7 @@
     .venv/bin/python manage.py migrate
     .venv/bin/python manage.py createcachetable
     .venv/bin/python manage.py create_six_nations_2027
+    .venv/bin/python manage.py import_six_nations_history
     .venv/bin/python manage.py createsuperuser
     .venv/bin/python manage.py runserver
     .venv/bin/python manage.py test
@@ -42,6 +43,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 | `GET /api/competitions/`, `GET /api/competitions/{id}/` | Compétitions, nations engagées (public) |
 | `GET /api/competitions/{id}/matches/`, `GET /api/matches/{id}/` | Matchs avec mon pari, et la cote après le coup d'envoi (public) |
 | `GET /api/competitions/{id}/standings/` | Classement des nations (public) |
+| `GET /api/matches/{id}/stats/` | Forme, moyennes et face à face (public) |
 | `PUT /api/matches/{id}/bet/` | Créer ou modifier mon pari |
 | `GET /api/matches/{id}/bets/` | Paris de tous, après le coup d'envoi |
 | `GET, PUT /api/competitions/{id}/ranking-bet/` | Mon pari de classement |
@@ -51,6 +53,10 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
 Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points.
+
+## Historique
+
+`import_six_nations_history` charge les matchs de 2017 à 2026, base des statistiques. Source et contrôles : `competitions/data/README.md`. Les matchs terminés du jeu s'y ajoutent d'eux-mêmes.
 
 ## Tâche quotidienne
 

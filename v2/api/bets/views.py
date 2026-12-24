@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 from accounts.permissions import EmailVerified
 from circles.models import Circle
 from competitions.models import Competition, Match, Nation
+from competitions.stats import match_stats
 
 from . import services
 from .models import MatchBet, RankingBet
@@ -115,6 +116,13 @@ class MatchDetailView(MatchMixin, APIView):
 
     def get(self, request, pk):
         return Response(self.serialize(get_object_or_404(self.matches(), pk=pk)))
+
+
+class MatchStatsView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        return Response(match_stats(get_object_or_404(Match, pk=pk)))
 
 
 class MyMatchBetView(APIView):
