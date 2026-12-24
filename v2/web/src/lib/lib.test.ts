@@ -1,7 +1,8 @@
 import { describe as suite, expect, test } from 'vitest';
 import { parseError } from './api.ts';
 import { describeBonuses } from './bonus.ts';
-import { countdown, dayAndTime, groupBy, points, time } from './format.ts';
+import { explain } from './details.ts';
+import { countdown, dayAndTime, groupBy, points, signed, time } from './format.ts';
 import { describe, position, scoringZone } from './gap.ts';
 import { safeNext } from './nav.ts';
 import { scale, steps, totals } from './progress.ts';
@@ -82,6 +83,32 @@ suite('évolution', () => {
 		expect(scale(-2, 7)).toEqual([-2, 0, 2, 4, 6, 8]);
 		expect(scale(0, 0)).toEqual([0]);
 	});
+});
+
+test('explique les points d’un pari', () => {
+	const match = {
+		home: { id: 1, name: 'Irlande', flag_code: 'ie' },
+		away: { id: 2, name: 'Angleterre', flag_code: 'gb-eng' }
+	};
+	const bet = {
+		home_score: 24,
+		away_score: 17,
+		home_tries: 3,
+		away_tries: 2,
+		home_bonus: 'offensive' as const,
+		away_bonus: '' as const,
+		surprise_accepted: false,
+		points: 14
+	};
+	const details = { home_bonus: -2, outcome: 14, away_score: 2 };
+	expect(explain({ ...match, my_bet: { ...bet, details } })).toEqual([
+		{ label: 'Bonne issue', points: 14 },
+		{ label: 'Score exact, Angleterre', points: 2 },
+		{ label: 'Bonus offensif, Irlande', points: -2 }
+	]);
+	expect(explain({ ...match, my_bet: { ...bet, details: null } })).toBeNull();
+	expect(explain({ ...match, my_bet: null })).toBeNull();
+	expect([signed(9.34), signed(-1)]).toEqual(['+9,34', '−1']);
 });
 
 test('groupBy garde l’ordre', () => {

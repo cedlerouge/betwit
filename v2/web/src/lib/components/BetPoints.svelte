@@ -3,14 +3,32 @@
 	import { number } from '#lib/format.ts';
 	import type { Progress, ProgressPlayer } from '#lib/types.ts';
 
-	let { progress, player }: { progress: Progress; player: ProgressPlayer } = $props();
+	let {
+		progress,
+		player,
+		rival
+	}: { progress: Progress; player: ProgressPlayer; rival?: ProgressPlayer } = $props();
 
 	const rows = $derived(
-		progress.matches.map((match, index) => ({ ...match, mine: player.points[index] })).toReversed()
+		progress.matches
+			.map((match, index) => ({
+				...match,
+				mine: player.points[index],
+				theirs: rival?.points[index] ?? null
+			}))
+			.toReversed()
 	);
-	const best = $derived(Math.max(1, ...rows.flatMap((row) => [row.mine ?? 0, row.average ?? 0])));
+	const best = $derived(
+		Math.max(1, ...rows.flatMap((row) => [row.mine ?? 0, row.theirs ?? 0, row.average ?? 0]))
+	);
 	const share = $derived((value: number) => `${(Math.max(0, value) / best) * 100}%`);
 </script>
+
+{#snippet cell(value: number | null)}
+	{#if value === null}
+		<span aria-hidden="true">–</span><span class="visually-hidden">Pas de pari</span>
+	{:else}{number(value)}{/if}
+{/snippet}
 
 <table>
 	<caption class="visually-hidden">Mes points, match par match</caption>
@@ -18,6 +36,7 @@
 		<tr>
 			<th class="text" scope="col">Match</th>
 			<th scope="col">Moi</th>
+			{#if rival}<th class="rival" scope="col">{rival.username}</th>{/if}
 			<th scope="col">Moyenne</th>
 		</tr>
 	</thead>
@@ -26,6 +45,7 @@
 			<tr>
 				<th class="text" scope="row"><a href="/ranking">Classement final</a></th>
 				<td class="mine">{number(player.ranking)}</td>
+				{#if rival}<td>{@render cell(rival.ranking)}</td>{/if}
 				<td></td>
 			</tr>
 		{/if}
@@ -34,16 +54,21 @@
 				<th class="text" scope="row">
 					<a href="/matches/{row.id}">
 						<Badge nation={row.home} size="1.125rem" />
-						<span>{row.home.name} {row.home_score}–{row.away_score} {row.away.name}</span>
+						<span>
+							{row.home.name} <span class="score-line">{row.home_score}–{row.away_score}</span>
+							{row.away.name}
+						</span>
 						<Badge nation={row.away} size="1.125rem" />
 					</a>
 					<span class="bars" aria-hidden="true">
 						<i style:width={share(row.mine ?? 0)}></i>
+						{#if rival}<i class="theirs" style:width={share(row.theirs ?? 0)}></i>{/if}
 						<i class="average" style:width={share(row.average ?? 0)}></i>
 					</span>
 				</th>
-				<td class="mine">{row.mine === null ? 'Pas de pari' : number(row.mine)}</td>
-				<td class="muted">{row.average === null ? '–' : number(row.average)}</td>
+				<td class="mine">{@render cell(row.mine)}</td>
+				{#if rival}<td>{@render cell(row.theirs)}</td>{/if}
+				<td class="muted">{@render cell(row.average)}</td>
 			</tr>
 		{/each}
 	</tbody>
@@ -73,6 +98,19 @@
 		background: var(--mine);
 		border-radius: 0 4px 4px 0;
 	}
+	.score-line {
+		white-space: nowrap;
+	}
+	i.theirs {
+		height: 0.25rem;
+		background: var(--rival);
+	}
+	.rival {
+		max-width: 5.5rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 	i.average {
 		height: 0.25rem;
 		background: var(--muted);
@@ -87,8 +125,5 @@
 		a > :global(svg) {
 			display: none;
 		}
-	}
-	td.mine {
-		min-width: 4rem;
 	}
 </style>

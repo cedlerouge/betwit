@@ -115,6 +115,19 @@ def visible_odds(match, now):
     return match_odds(bet.prediction for bet in match.bets.all()) or None
 
 
+def score(match, bet):
+    """Points d'un pari et leur détail, pour un match terminé dont la cote est figée."""
+    return score_bet(
+        bet.prediction,
+        match.result,
+        match.odds[match.result.outcome],
+        match.surprise,
+        bet.surprise_accepted,
+        Bonus(bet.home_bonus),
+        Bonus(bet.away_bonus),
+    )
+
+
 @transaction.atomic
 def settle_match(match):
     """Recalcule les points d'un match. Peut être relancé sans doublon.
@@ -127,17 +140,8 @@ def settle_match(match):
     if match.status == Match.Status.FINISHED:
         if match.odds_home is None and bets:
             _store_odds(match, match_odds(bet.prediction for bet in bets))
-        outcome_odds = match.odds[match.result.outcome]
         for bet in bets:
-            scored = score_bet(
-                bet.prediction,
-                match.result,
-                outcome_odds,
-                match.surprise,
-                bet.surprise_accepted,
-                Bonus(bet.home_bonus),
-                Bonus(bet.away_bonus),
-            )
+            scored = score(match, bet)
             bet.points = scored.points
             bet.outcome_correct = scored.outcome_correct
             bet.gap_exact = scored.gap_exact
