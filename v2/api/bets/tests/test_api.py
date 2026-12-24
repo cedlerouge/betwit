@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -71,7 +72,7 @@ class BetApiTests(ApiTestCase):
         self.assertEqual([nation["name"] for nation in nations], ["A", "B"])
 
     def test_private_pages(self):
-        for url in ("leaderboard/", "ranking-bet/", "ranking-bets/"):
+        for url in ("leaderboard/", "progress/", "ranking-bet/", "ranking-bets/"):
             with self.subTest(url=url):
                 self.assertEqual(APIClient().get(self.base + url).status_code, 403)
         self.assertEqual(APIClient().get(self.match_url + "bets/").status_code, 403)
@@ -200,6 +201,48 @@ class BetApiTests(ApiTestCase):
                 outsider = self.as_user(self.tom).get(url, {"circle": circle.pk})
                 self.assertEqual(outsider.status_code, 404)
                 self.assertEqual(lea.get(url, {"circle": "x"}).status_code, 400)
+
+    def test_progress(self):
+        zoe = User.objects.create_user("zoe", "zoe@example.com", email_verified=True)
+        circle = create_circle(self.lea, "Duo")
+        circle.memberships.create(user=zoe)
+        self.bet(self.lea)
+        self.bet(self.tom, home_score=10, home_tries=1)
+        # Match à venir : aucun pari ni point ne doit apparaître.
+        self.match.pk = None
+        self.match.kickoff += timedelta(days=7)
+        self.match.save(force_insert=True)
+        self.as_user(self.lea).put(f"/api/matches/{self.match.pk}/bet/", BET, format="json")
+        self.match = Match.objects.order_by("pk").first()
+        Match.objects.filter(pk=self.match.pk).update(status="finished", **BET)
+        settle_match(self.match)
+
+        url = self.base + "progress/"
+        board = self.as_user(self.lea).get(self.base + "leaderboard/").data["results"]
+        data = self.as_user(self.lea).get(url).data
+        self.assertEqual([m["id"] for m in data["matches"]], [self.match.pk])
+        self.assertEqual(
+            [(p["username"], p["points"]) for p in data["players"]],
+            [(row["username"], [row["points"]]) for row in board],
+        )
+        total = sum(row["points"] for row in board)
+        self.assertAlmostEqual(data["matches"][0]["average"], total / 2)
+
+        # Dans l'équipe : la moyenne ignore les autres, et sans pari il n'y a pas de points.
+        data = self.as_user(self.lea).get(url, {"circle": circle.pk}).data
+        lea, other = data["players"]
+        self.assertEqual((other["username"], other["points"]), ("zoe", [None]))
+        self.assertEqual(data["matches"][0]["average"], lea["points"][0])
+        self.assertEqual(self.as_user(self.tom).get(url, {"circle": circle.pk}).status_code, 404)
+
+    def test_progress_always_includes_me(self):
+        self.bet(self.tom, home_score=10, home_tries=1)
+        self.bet(self.lea)
+        self.kick_off()
+        self.finish()
+        with patch("bets.services.PROGRESS_PLAYERS", 0):
+            data = self.as_user(self.tom).get(self.base + "progress/").data
+        self.assertEqual([player["username"] for player in data["players"]], ["tom"])
 
     def test_match_list_query_count_is_constant(self):
         for _ in range(5):

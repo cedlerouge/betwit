@@ -1,9 +1,10 @@
 import { describe as suite, expect, test } from 'vitest';
 import { parseError } from './api.ts';
 import { describeBonuses } from './bonus.ts';
-import { dayAndTime, groupBy, points, time } from './format.ts';
+import { countdown, dayAndTime, groupBy, points, time } from './format.ts';
 import { describe, position, scoringZone } from './gap.ts';
 import { safeNext } from './nav.ts';
+import { scale, steps, totals } from './progress.ts';
 import type { Bonus } from './types.ts';
 
 suite('ligne d’écart', () => {
@@ -36,6 +37,14 @@ suite('dates', () => {
 	});
 });
 
+test('compte à rebours avant un match', () => {
+	const now = Date.parse('2027-02-05T20:10:00Z');
+	expect(countdown('2027-02-05T20:22:00Z', now)).toBe('dans 12 min');
+	expect(countdown('2027-02-05T22:15:00Z', now)).toBe('dans 2 h 05');
+	expect(countdown('2027-02-08T21:00:00Z', now)).toBe('dans 3 jours');
+	expect(countdown('2027-02-05T20:00:00Z', now)).toBe('dans 0 min');
+});
+
 test('points au singulier et au pluriel', () => {
 	expect(points(1)).toBe('1 point');
 	expect(points(-1)).toBe('-1 point');
@@ -48,6 +57,31 @@ test('décrit les paris de bonus', () => {
 	expect(text('', '')).toBe('');
 	expect(text('offensive', 'defensive')).toBe('Irlande offensif, Angleterre défensif');
 	expect(text('', 'offensive')).toBe('Angleterre offensif');
+});
+
+suite('évolution', () => {
+	const nation = (name: string) => ({ id: 1, name, flag_code: '' });
+	const match = { kickoff: '', home: nation('France'), away: nation('Italie'), average: 5 };
+	const player = { username: 'lea', points: [9.26, null, -1], ranking: null };
+	const matches = [1, 2, 3].map((id) => ({ ...match, id, home_score: 24, away_score: 17 }));
+
+	test('cumule les points, sans pari le total ne bouge pas', () => {
+		expect(totals(player, 4)).toEqual([0, 9.26, 9.26, 8.26]);
+		expect(totals({ ...player, ranking: 12 }, 5).at(-1)).toBe(20.26);
+	});
+
+	test('ajoute le classement final une fois compté', () => {
+		expect(steps({ matches, players: [player] })).toHaveLength(4);
+		expect(steps({ matches, players: [player, { ...player, ranking: 0 }] }).at(-1)).toBe(
+			'Classement final'
+		);
+	});
+
+	test('graduations rondes', () => {
+		expect(scale(0, 62)).toEqual([0, 20, 40, 60, 80]);
+		expect(scale(-2, 7)).toEqual([-2, 0, 2, 4, 6, 8]);
+		expect(scale(0, 0)).toEqual([0]);
+	});
 });
 
 test('groupBy garde l’ordre', () => {

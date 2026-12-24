@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Avg, Count, Q, Sum
 from django.utils import timezone
 
 from accounts.models import User
@@ -256,3 +256,54 @@ def leaderboard(competition, circle=None):
         rows.append(LeaderboardRow(rank, user, *key))
         previous = key
     return rows
+
+
+# Au-delà, les courbes ne se lisent plus et la réponse grossit inutilement.
+PROGRESS_PLAYERS = 10
+
+
+def progress(competition, user, circle=None):
+    """Points match par match, pour suivre l'évolution d'un groupe.
+
+    Joueurs : les premiers du classement, toujours complétés par `user`.
+    `average` porte sur tous les paris du groupe, `ranking` sur le classement final.
+    """
+    rows = leaderboard(competition, circle)
+    shown = [
+        row for index, row in enumerate(rows) if index < PROGRESS_PLAYERS or row.user.pk == user.pk
+    ]
+    matches = list(
+        competition.matches.filter(status=Match.Status.FINISHED)
+        .select_related("home", "away")
+        .order_by("kickoff", "pk")
+    )
+    bets = MatchBet.objects.filter(match__in=matches, points__isnull=False)
+    if circle is not None:
+        bets = bets.filter(user__memberships__circle=circle)
+    averages = {
+        row["match"]: row["average"]
+        for row in bets.values("match").order_by().annotate(average=Avg("points"))
+    }
+    users = [row.user.pk for row in shown]
+    points = {
+        (user_id, match_id): value
+        for user_id, match_id, value in bets.filter(user__in=users).values_list(
+            "user", "match", "points"
+        )
+    }
+    ranking = dict(
+        competition.ranking_bets.filter(user__in=users, points__isnull=False).values_list(
+            "user", "points"
+        )
+    )
+    return {
+        "matches": [{"match": match, "average": averages.get(match.pk)} for match in matches],
+        "players": [
+            {
+                "username": row.user.username,
+                "points": [points.get((row.user.pk, match.pk)) for match in matches],
+                "ranking": ranking.get(row.user.pk),
+            }
+            for row in shown
+        ],
+    }

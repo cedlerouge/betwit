@@ -180,3 +180,24 @@ class LeaderboardRowSerializer(serializers.Serializer):
     points = serializers.FloatField()
     correct_outcomes = serializers.IntegerField()
     exact_gaps = serializers.IntegerField()
+
+
+class ProgressMatchSerializer(serializers.Serializer):
+    id = serializers.IntegerField(source="match.pk")
+    kickoff = serializers.DateTimeField(source="match.kickoff")
+    home = NationSerializer(source="match.home")
+    away = NationSerializer(source="match.away")
+    home_score = serializers.IntegerField(source="match.home_score")
+    away_score = serializers.IntegerField(source="match.away_score")
+    average = serializers.FloatField(allow_null=True)
+
+
+class ProgressPlayerSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    points = serializers.ListField(child=serializers.FloatField(allow_null=True))
+    ranking = serializers.IntegerField(allow_null=True)
+
+
+class ProgressSerializer(serializers.Serializer):
+    matches = ProgressMatchSerializer(many=True)
+    players = ProgressPlayerSerializer(many=True)
