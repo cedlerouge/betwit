@@ -48,13 +48,24 @@ Aucun pari sur le match : ne pas diviser par zéro, aucune cote.
 
 Écart = score domicile - score extérieur.
 
+### Pari de bonus
+
+Un choix par équipe : aucun (par défaut), offensif ou défensif. Jugé sur le résultat réel, sans lien avec le score pronostiqué. Raisons du barème : `docs/etude-bonus.md`.
+
+| Pari | Condition | Obtenu | Non obtenu |
+|---|---|---|---|
+| Offensif | l'équipe marque au moins 4 essais | +2 | -2 |
+| Défensif | l'équipe perd de 1 à 7 points | +4 | -1 |
+
+Résultat 24-27, essais 4-3, domicile offensif et extérieur défensif : +2 - 1 = +1. Maximum +6, minimum -4.
+
 ### Pari surprise
 
 Le joueur parie ou passe. Accepté et réalisé : + gain. Accepté et non réalisé : - perte. Passé : 0. Un match ne passe à « terminé » que si le résultat du pari surprise proposé est renseigné.
 
 ### Cas de test
 
-Résultat 24-17, essais 3-2, cote 3.5, sans pari surprise :
+Résultat 24-17, essais 3-2, cote 3.5, sans pari surprise ni bonus :
 
 | Pari (score, essais) | Détail | Total |
 |---|---|---|

@@ -38,6 +38,8 @@ class MatchBetSerializer(serializers.ModelSerializer):
             "away_score",
             "home_tries",
             "away_tries",
+            "home_bonus",
+            "away_bonus",
             "surprise_accepted",
             "points",
         ]
@@ -54,6 +56,8 @@ class MatchBetSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(str(error)) from error
         return {
             "prediction": prediction,
+            "home_bonus": attrs.get("home_bonus", ""),
+            "away_bonus": attrs.get("away_bonus", ""),
             "surprise_accepted": attrs.get("surprise_accepted", False),
         }
 

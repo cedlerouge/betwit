@@ -41,6 +41,7 @@ test('s’inscrire, confirmer son e-mail, parier puis modifier son pari', async 
 	await expect(page.getByText('2 essais font au moins 10 points')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Enregistrer mon pari' })).toBeDisabled();
 	await ireland.getByLabel('Score').fill('24');
+	await page.getByRole('combobox', { name: 'Angleterre' }).selectOption('Défensif');
 	await page.getByRole('button', { name: 'Enregistrer mon pari' }).click();
 	await expect(page.getByText('Pari enregistré')).toBeVisible();
 
@@ -49,6 +50,8 @@ test('s’inscrire, confirmer son e-mail, parier puis modifier son pari', async 
 
 	await page.reload();
 	await expect(ireland.getByLabel('Score')).toHaveValue('24');
+	await expect(page.getByRole('combobox', { name: 'Angleterre' })).toHaveValue('defensive');
+	await expect(page.getByRole('combobox', { name: 'Irlande' })).toHaveValue('');
 	await ireland.getByLabel('Score').fill('27');
 	await page.getByRole('button', { name: 'Enregistrer mon pari' }).click();
 	await expect(page.getByText('Pari enregistré')).toBeVisible();
@@ -111,7 +114,7 @@ test('un résultat donne des points et remplit le classement', async ({ page }) 
 	django(`
 m = match("Écosse", "Italie")
 save_match_bet(User.objects.get(username="expert"), m, MatchScore(24, 17, 3, 2))
-save_match_bet(User.objects.get(username="novice"), m, MatchScore(10, 20, 1, 2))
+save_match_bet(User.objects.get(username="novice"), m, MatchScore(10, 20, 1, 2), away_bonus="defensive")
 m.kickoff = timezone.now()
 m.status, m.home_score, m.away_score, m.home_tries, m.away_tries = "finished", 24, 17, 3, 2
 m.save()
@@ -123,7 +126,8 @@ settle_match(m)
 	await expect(rows.nth(1)).toContainText('expert');
 	// Cote (2 + 1 - 1) / 2 × 7 = 7 : 14 + 4 + 4 + 2
 	await expect(rows.nth(1)).toContainText('24');
-	await expect(page.getByText('Vous êtes 2e sur 2, avec 1 point.')).toBeVisible();
+	// Mauvais vainqueur : 1 point d'essais, et 4 pour le bonus défensif de l'Italie
+	await expect(page.getByText('Vous êtes 2e sur 2, avec 5 points.')).toBeVisible();
 
 	await page.getByRole('link', { name: 'Matchs', exact: true }).click();
 	await matchLink(page, 'Écosse', 'Italie').click();
@@ -132,6 +136,8 @@ settle_match(m)
 		'Votre pari : Italie de 10. Résultat : Écosse de 7'
 	);
 	await expect(page.getByRole('row', { name: /expert/ })).toContainText('24–17');
+	await expect(page.getByText('Vos bonus : Italie défensif')).toBeVisible();
+	await expect(page.getByRole('row', { name: /novice/ })).toContainText('Italie défensif');
 });
 
 test('pronostiquer le classement final', async ({ page }) => {

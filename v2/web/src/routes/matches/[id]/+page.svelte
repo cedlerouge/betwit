@@ -1,15 +1,18 @@
 <script lang="ts">
+	import { describeBonuses } from '#lib/bonus.ts';
 	import BetForm from '#lib/components/BetForm.svelte';
 	import CircleFilter from '#lib/components/CircleFilter.svelte';
 	import GapLine from '#lib/components/GapLine.svelte';
 	import MatchStats from '#lib/components/MatchStats.svelte';
 	import { dayAndTime, number, points } from '#lib/format.ts';
+	import type { MatchBet } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const match = $derived(data.match);
 	const bet = $derived(match.my_bet);
 	const finished = $derived(match.status === 'finished');
+	const bonuses = (from: MatchBet) => describeBonuses(from, match.home.name, match.away.name);
 </script>
 
 <svelte:head><title>{match.home.name} – {match.away.name}, Betwit</title></svelte:head>
@@ -71,6 +74,7 @@
 					Votre pari : {bet.home_score}–{bet.away_score}, essais {bet.home_tries}–{bet.away_tries}{#if bet.points !== null},
 						{points(bet.points)}{/if}
 				</p>
+				{#if bonuses(bet)}<p class="mine">Vos bonus : {bonuses(bet)}</p>{/if}
 			{:else if data.me}
 				<p class="muted">Vous n'avez pas parié sur ce match.</p>
 			{/if}
@@ -135,7 +139,10 @@
 							<tbody>
 								{#each data.bets.results as row (row.username)}
 									<tr class={{ me: row.username === data.me?.username }}>
-										<th class="text" scope="row">{row.username}</th>
+										<th class="text" scope="row">
+											{row.username}
+											{#if bonuses(row)}<small class="bonuses">{bonuses(row)}</small>{/if}
+										</th>
 										<td>{row.home_score}–{row.away_score}</td>
 										<td>{row.home_tries}–{row.away_tries}</td>
 										<td>{row.points === null ? '' : number(row.points)}</td>
@@ -164,6 +171,10 @@
 	}
 	.result .score {
 		font-size: 4rem;
+	}
+	.bonuses {
+		display: block;
+		font-weight: 400;
 	}
 	.odds {
 		display: grid;

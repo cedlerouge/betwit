@@ -308,7 +308,9 @@ class BetAdminTests(BaseTestCase):
         super().setUp()
         self.admin = User.objects.create_superuser("admin", "admin@example.com", "x")
         self.client.force_login(self.admin)
-        self.bet = save_match_bet(self.users[0], self.match, MatchScore(43, 38, 6, 5), now=BEFORE)
+        self.bet = save_match_bet(
+            self.users[0], self.match, MatchScore(43, 38, 6, 5), home_bonus="offensive", now=BEFORE
+        )
         self.ranking = save_ranking_bet(
             self.users[0], self.competition, self.nations[:2], grand_slam=True, now=BEFORE
         )
@@ -331,13 +333,14 @@ class BetAdminTests(BaseTestCase):
         for response in self.pages():
             self.assertContains(response, "joueur0")
             self.assertContains(response, "masqué")
-            for secret in ("43 – 38", "6 – 5", "passé", "1. A", "grand chelem"):
+            for secret in ("43 – 38", "6 – 5", "offensif", "passé", "1. A", "grand chelem"):
                 self.assertNotContains(response, secret)
 
         self.set_kickoff(-timedelta(minutes=1))
         listing, match, ranking = self.pages()
         self.assertContains(listing, "43 – 38")
         self.assertContains(match, "6 – 5")
+        self.assertContains(match, "offensif – aucun")
         self.assertContains(match, "passé")
         self.assertContains(ranking, "1. A, 2. B")
         self.assertContains(ranking, "grand chelem")

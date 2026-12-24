@@ -5,6 +5,7 @@ from itertools import combinations
 from unittest import TestCase
 
 from . import (
+    Bonus,
     FixtureResult,
     MatchScore,
     Outcome,
@@ -85,6 +86,29 @@ class MatchPointsTests(TestCase):
         scored = score_bet(score(13, 13, 1, 1), score(20, 20, 2, 2), Decimal("7.00"))
         self.assertEqual(scored.points, 18)
         self.assertTrue(scored.gap_exact)
+
+    def test_bonuses(self):
+        none, off, defensive = Bonus.NONE, Bonus.OFFENSIVE, Bonus.DEFENSIVE
+        cases = [
+            # Résultat, bonus domicile, bonus extérieur, points. Aucun autre point marqué.
+            ((24, 27, 4, 3), off, defensive, 2 - 1),  # Exemple de l'étude
+            ((27, 24, 3, 4), off, defensive, -2 + 4),
+            ((40, 36, 5, 5), off, defensive, 2 + 4),  # Maximum
+            ((40, 36, 5, 5), none, off, 2),  # Le perdant peut avoir l'offensif
+            ((20, 13, 3, 1), off, off, -4),  # Minimum ; 3 essais ne suffisent pas
+            ((20, 13, 3, 1), none, defensive, 4),  # Défaite de 7
+            ((21, 13, 3, 1), none, defensive, -1),  # Défaite de 8
+            ((20, 13, 3, 1), defensive, none, -1),  # Le vainqueur n'a pas de défensif
+            ((20, 20, 2, 2), defensive, defensive, -2),  # Un nul non plus
+            ((40, 36, 5, 5), none, none, 0),
+        ]
+        for result, home, away, expected in cases:
+            with self.subTest(result=result, home=home, away=away):
+                actual = score(*result)
+                # Mauvaise issue, scores et essais faux : seuls les bonus comptent.
+                wrong = score(100, 101, 0, 0) if actual.gap >= 0 else score(101, 100, 0, 0)
+                scored = score_bet(wrong, actual, self.odds, None, False, home, away)
+                self.assertEqual(scored.points, expected)
 
     def test_surprise(self):
         exact = self.result

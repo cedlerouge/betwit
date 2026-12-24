@@ -92,10 +92,30 @@ class BetApiTests(ApiTestCase):
             {"home_score": 99999},
             {"home_score": None},
             {"surprise_accepted": True},
+            {"home_bonus": "autre"},
+            {"away_bonus": None},
         ]
         for data in cases:
             with self.subTest(data=data):
                 self.assertEqual(self.bet(self.lea, **data).status_code, 400)
+
+    def test_bonuses(self):
+        # Mauvais vainqueur, mais A défensif (défaite de 4) : on se rattrape.
+        data = self.bet(self.lea, home_bonus="defensive", away_bonus="offensive").data
+        self.assertEqual((data["home_bonus"], data["away_bonus"]), ("defensive", "offensive"))
+        self.kick_off()
+        (row,) = self.as_user(self.tom).get(self.match_url + "bets/").data["results"]
+        self.assertEqual(row["home_bonus"], "defensive")
+        Match.objects.update(
+            status="finished", home_score=16, away_score=20, home_tries=1, away_tries=4
+        )
+        settle_match(self.match)
+        self.assertEqual(MatchBet.objects.get().points, 4 + 2)
+
+    def test_bonuses_are_optional(self):
+        self.bet(self.lea, home_bonus="offensive")
+        data = self.bet(self.lea).data
+        self.assertEqual((data["home_bonus"], data["away_bonus"]), ("", ""))
 
     def test_points_cannot_be_sent(self):
         self.bet(self.lea, points=100, user=self.tom.pk)

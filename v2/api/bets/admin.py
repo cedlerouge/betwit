@@ -38,7 +38,17 @@ class MatchBetAdmin(BetAdmin):
     list_filter = ("match__competition",)
     list_select_related = ("user", "match__home", "match__away")
     allowed_lookups = ("match__competition__id__exact",)
-    fields = ("user", "match", "score", "tries", "surprise", "points", "created_at", "updated_at")
+    fields = (
+        "user",
+        "match",
+        "score",
+        "tries",
+        "bonuses",
+        "surprise",
+        "points",
+        "created_at",
+        "updated_at",
+    )
 
     def reveal(self, bet, value):
         return value if bet.match.bets_visible(timezone.now()) else HIDDEN
@@ -50,6 +60,10 @@ class MatchBetAdmin(BetAdmin):
     @admin.display(description="essais")
     def tries(self, bet):
         return self.reveal(bet, f"{bet.home_tries} – {bet.away_tries}")
+
+    @admin.display(description="bonus")
+    def bonuses(self, bet):
+        return self.reveal(bet, f"{bet.get_home_bonus_display()} – {bet.get_away_bonus_display()}")
 
     @admin.display(description="pari surprise")
     def surprise(self, bet):

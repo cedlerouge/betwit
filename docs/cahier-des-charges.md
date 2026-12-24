@@ -10,7 +10,7 @@ Site de pronostics rugby à points, sans argent, ouvert à tous, sur téléphone
 
 ### 2.1 Pari sur un match
 
-On saisit : score et nombre d'essais de chaque équipe, et on choisit de parier ou de passer sur le pari surprise.
+On saisit : score et nombre d'essais de chaque équipe, un bonus éventuel par équipe (aucun, offensif ou défensif), et on choisit de parier ou de passer sur le pari surprise.
 
 - Un seul pari par joueur et par match, commun à toutes ses équipes.
 - Modifiable jusqu'au coup d'envoi, contrôlé par le serveur. Un report décidé après l'heure prévue ne rouvre pas les paris, déjà dévoilés.
@@ -33,10 +33,14 @@ On saisit : score et nombre d'essais de chaque équipe, et on choisit de parier 
 | Écart à 5 points près, avec la bonne issue (non cumulé avec +4) | +2 |
 | Score exact | +2 par équipe |
 | Nombre d'essais exact | +1 par équipe |
+| Bonus offensif parié sur une équipe : elle marque au moins 4 essais / non | +2 / -2 |
+| Bonus défensif parié sur une équipe : elle perd de 7 points ou moins / non | +4 / -1 |
 | Pari surprise accepté : l'événement se produit / ne se produit pas | + gain / - perte du match |
 | Pari surprise passé | 0 |
 
 L'écart est signé (score domicile moins score extérieur).
+
+Le pari de bonus est indépendant du score pronostiqué, qu'il peut contredire : il sert à se rattraper. Étude et choix du barème : `etude-bonus.md`.
 
 Exemple : résultat 24-17 (3 essais à 2), cote 3,5. Pari 27-17 (3 à 2) : issue 7, écart à 3 points près 2, score extérieur 2, essais 2, soit **13 points**.
 
@@ -94,7 +98,7 @@ Coupe du monde (poules et phase finale), import automatique des résultats, noti
 | Competition | nom, année, état (le début est le premier coup d'envoi) |
 | Nation | nom, drapeau |
 | Match | compétition, phase, date UTC, nations, scores, essais, état, pari surprise (texte, gain, perte, réalisé ou non) |
-| MatchBet | user, match, scores, essais, pari surprise accepté, points. Unique par (user, match) |
+| MatchBet | user, match, scores, essais, bonus par équipe, pari surprise accepté, points. Unique par (user, match) |
 | RankingBet | user, compétition, grand chelem du 1er, 6e sans victoire, points. Unique par (user, compétition) |
 | RankingBetLine | pari, nation, place. Nombre de places libre |
 

@@ -28,7 +28,11 @@ export interface Score {
 	away_tries: number;
 }
 
+export type Bonus = '' | 'offensive' | 'defensive';
+
 export interface MatchBet extends Score {
+	home_bonus: Bonus;
+	away_bonus: Bonus;
 	surprise_accepted: boolean;
 	points: number | null;
 }
