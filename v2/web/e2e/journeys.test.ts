@@ -44,6 +44,9 @@ test('s’inscrire, confirmer son e-mail, parier puis modifier son pari', async 
 	await page.getByRole('button', { name: 'Enregistrer mon pari' }).click();
 	await expect(page.getByText('Pari enregistré')).toBeVisible();
 
+	await page.getByLabel('Ajouter un essai, Irlande').click();
+	await expect(page.getByText('Pari enregistré')).toBeHidden();
+
 	await page.reload();
 	await expect(ireland.getByLabel('Score')).toHaveValue('24');
 	await ireland.getByLabel('Score').fill('27');
@@ -159,4 +162,41 @@ test('consulter les statistiques sans compte', async ({ page }) => {
 	await page.getByText('Statistiques pour vous aider').click();
 	await expect(table.getByRole('row').nth(1)).toContainText('Angleterre 21–42 Irlande');
 	await expect(page.getByRole('row', { name: /Points marqués/ })).toBeVisible();
+});
+
+test('l’organisateur saisit un résultat depuis son téléphone', async ({ page }) => {
+	resetCalendar();
+	createPlayer('orga');
+	createPlayer('curieux');
+	django(`
+User.objects.filter(username="orga").update(is_staff=True, is_superuser=True)
+m = match("Italie", "France")
+m.surprise_text, m.surprise_gain, m.surprise_loss = "Au moins un drop", 3, 2
+m.save()
+save_match_bet(User.objects.get(username="curieux"), m, MatchScore(10, 30, 1, 4), surprise_accepted=True)
+m.kickoff = timezone.now()
+m.save()
+`);
+	await page.goto('/results');
+	await login(page, 'orga');
+	await page.getByRole('link', { name: /Italie – France/ }).click();
+	await page.getByRole('group', { name: 'Italie', exact: true }).getByLabel('Score').fill('10');
+	await page.getByRole('group', { name: 'France', exact: true }).getByLabel('Score').fill('30');
+	await page.getByLabel('Ajouter un essai, Italie').click();
+	for (let i = 0; i < 4; i++) await page.getByLabel('Ajouter un essai, France').click();
+	await page.getByLabel('Réalisé', { exact: true }).check();
+	await page.getByRole('button', { name: 'Enregistrer le résultat' }).click();
+	// Cote 7 : 14 + 4 + 4 + 2, et 3 pour le pari surprise
+	await expect(page.getByRole('row', { name: /curieux/ })).toContainText('27');
+	await page.getByRole('link', { name: 'Corriger le résultat' }).click();
+	await expect(
+		page.getByRole('group', { name: 'France', exact: true }).getByLabel('Score')
+	).toHaveValue('30');
+});
+
+test('un joueur ne peut pas ouvrir la saisie des résultats', async ({ page }) => {
+	createPlayer('intrus');
+	await page.goto('/results');
+	await login(page, 'intrus');
+	await expect(page.getByText('Cette page est réservée aux organisateurs.')).toBeVisible();
 });

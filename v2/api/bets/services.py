@@ -145,6 +145,29 @@ def _store_odds(match, odds):
     match.save(update_fields=["odds_home", "odds_draw", "odds_away"])
 
 
+class ResultError(ValueError):
+    """Résultat refusé."""
+
+
+@transaction.atomic
+def enter_result(match, result: MatchScore, surprise_happened=None, now=None):
+    """Enregistre ou corrige le résultat d'un match, puis recalcule les points."""
+    match = Match.objects.select_for_update().get(pk=match.pk)
+    if match.status == Match.Status.CANCELLED:
+        raise ResultError("Ce match est annulé.")
+    if (now or timezone.now()) < match.kickoff:
+        raise ResultError("Le match n'a pas encore commencé.")
+    if match.surprise_text and surprise_happened is None:
+        raise ResultError("Indiquez si le pari surprise s'est réalisé.")
+    match.status = Match.Status.FINISHED
+    match.home_score, match.away_score = result.home_score, result.away_score
+    match.home_tries, match.away_tries = result.home_tries, result.away_tries
+    match.surprise_happened = surprise_happened if match.surprise_text else None
+    match.save()
+    settle_match(match)
+    settle_rankings(match.competition)
+
+
 def competition_standings(competition):
     """Classement des nations, sur les seuls matchs terminés de la compétition."""
     finished = competition.matches.filter(status=Match.Status.FINISHED)

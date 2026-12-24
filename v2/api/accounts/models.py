@@ -35,3 +35,8 @@ class User(AbstractUser):
                 violation_error_message="Ce pseudo est déjà utilisé.",
             ),
         ]
+
+    @property
+    def can_enter_results(self):
+        """Mêmes droits que pour modifier un match dans l'admin."""
+        return self.is_staff and self.has_perm("competitions.change_match")

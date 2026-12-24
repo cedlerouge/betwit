@@ -70,6 +70,11 @@
 			{:else if data.me}
 				<p class="muted">Vous n'avez pas parié sur ce match.</p>
 			{/if}
+			{#if data.me?.can_enter_results}
+				<a href="/results/{match.id}">
+					{finished ? 'Corriger le résultat' : 'Saisir le résultat'}
+				</a>
+			{/if}
 		</section>
 
 		{#if match.surprise}

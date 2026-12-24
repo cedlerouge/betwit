@@ -58,6 +58,21 @@ class MatchBetSerializer(serializers.ModelSerializer):
         }
 
 
+class ResultSerializer(MatchBetSerializer):
+    """Mêmes contrôles de score que pour un pari."""
+
+    surprise_happened = serializers.BooleanField(allow_null=True, default=None)
+
+    class Meta(MatchBetSerializer.Meta):
+        fields = ["home_score", "away_score", "home_tries", "away_tries", "surprise_happened"]
+
+    def validate(self, attrs):
+        return {
+            "result": super().validate(attrs)["prediction"],
+            "surprise_happened": attrs["surprise_happened"],
+        }
+
+
 class PlayerMatchBetSerializer(MatchBetSerializer):
     username = serializers.CharField(source="user.username", read_only=True)
 

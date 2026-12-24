@@ -15,7 +15,7 @@ def check_password_strength(password, user):
 class MeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "username", "email", "email_verified", "timezone"]
+        fields = ["id", "username", "email", "email_verified", "timezone", "can_enter_results"]
         read_only_fields = ["username", "email", "email_verified"]
 
 

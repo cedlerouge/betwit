@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -14,7 +15,7 @@ from ..services import settle_match
 BET = {"home_score": 24, "away_score": 17, "home_tries": 3, "away_tries": 2}
 
 
-class BetApiTests(TestCase):
+class ApiTestCase(TestCase):
     def setUp(self):
         self.competition = Competition.objects.create(name="6 nations", year=2027)
         self.a, self.b = (Nation.objects.create(name=name) for name in "AB")
@@ -54,6 +55,8 @@ class BetApiTests(TestCase):
         Match.objects.update(status="finished", **BET)
         settle_match(self.match)
 
+
+class BetApiTests(ApiTestCase):
     def test_public_pages(self):
         for url in (
             "/api/competitions/",
@@ -184,3 +187,54 @@ class BetApiTests(TestCase):
             self.match.save(force_insert=True)
         with self.assertNumQueries(3):  # compétition, matchs, mes paris
             self.as_user(self.lea).get(self.base + "matches/")
+
+
+class ResultApiTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user("orga", "orga@example.com", is_staff=True)
+        self.staff.user_permissions.add(Permission.objects.get(codename="change_match"))
+
+    def enter(self, user, **data):
+        return self.as_user(user).put(self.match_url + "result/", {**BET, **data}, format="json")
+
+    def points(self):
+        return MatchBet.objects.get().points
+
+    def test_enter_then_correct(self):
+        self.bet(self.lea)
+        self.kick_off()
+        self.assertEqual(self.enter(self.staff).status_code, 204)
+        self.assertEqual(self.points(), 24)
+        # Victoire de l'autre équipe : seul le nombre d'essais reste juste.
+        self.enter(self.staff, home_score=16, away_score=20)
+        self.assertEqual(self.points(), 2)
+
+    def test_reserved_to_organisers(self):
+        self.kick_off()
+        assistant = User.objects.create_user("aide", "aide@example.com", is_staff=True)
+        for user in (self.lea, assistant):
+            self.assertEqual(self.enter(user).status_code, 403)
+            self.assertFalse(self.as_user(user).get("/api/me/").data["can_enter_results"])
+        self.assertTrue(self.as_user(self.staff).get("/api/me/").data["can_enter_results"])
+
+    def test_refused_results(self):
+        self.assertEqual(self.enter(self.staff).status_code, 400)  # Avant le coup d'envoi
+        self.kick_off()
+        self.assertEqual(self.enter(self.staff, home_score=10).status_code, 400)  # 3 essais
+        Match.objects.update(status="cancelled")
+        self.assertEqual(self.enter(self.staff).status_code, 400)
+
+    def test_surprise_needs_an_answer(self):
+        Match.objects.update(surprise_text="Un drop", surprise_gain=3, surprise_loss=2)
+        self.bet(self.lea, surprise_accepted=True)
+        self.kick_off()
+        self.assertEqual(self.enter(self.staff).status_code, 400)
+        self.assertEqual(self.enter(self.staff, surprise_happened=False).status_code, 204)
+        self.assertEqual(self.points(), 22)
+
+    def test_last_result_settles_the_ranking(self):
+        self.rank(self.lea, [self.a, self.b])
+        self.kick_off()
+        self.enter(self.staff)
+        self.assertIsNotNone(self.lea.ranking_bets.get().points)

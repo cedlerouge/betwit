@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.permissions import EmailVerified
+from accounts.permissions import CanEnterResults, EmailVerified
 from circles.models import Circle
 from competitions.models import Competition, Match, Nation
 from competitions.stats import match_stats
@@ -24,6 +24,7 @@ from .serializers import (
     PlayerMatchBetSerializer,
     RankingBetInputSerializer,
     RankingBetSerializer,
+    ResultSerializer,
     StandingSerializer,
 )
 
@@ -38,7 +39,7 @@ def save(function, *args, **kwargs):
         return function(*args, **kwargs)
     except services.BetClosed as error:
         raise BetsClosed(str(error)) from error
-    except services.BetError as error:
+    except (services.BetError, services.ResultError) as error:
         raise ValidationError(str(error)) from error
 
 
@@ -134,6 +135,17 @@ class MyMatchBetView(APIView):
         serializer.is_valid(raise_exception=True)
         bet = save(services.save_match_bet, request.user, match, **serializer.validated_data)
         return Response(MatchBetSerializer(bet).data)
+
+
+class MatchResultView(APIView):
+    permission_classes = [CanEnterResults]
+
+    def put(self, request, pk):
+        match = get_object_or_404(Match, pk=pk)
+        serializer = ResultSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        save(services.enter_result, match, **serializer.validated_data)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MatchBetListView(APIView):

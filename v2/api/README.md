@@ -45,6 +45,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 | `GET /api/competitions/{id}/standings/` | Classement des nations (public) |
 | `GET /api/matches/{id}/stats/` | Forme, moyennes et face à face (public) |
 | `PUT /api/matches/{id}/bet/` | Créer ou modifier mon pari |
+| `PUT /api/matches/{id}/result/` | Saisir ou corriger un résultat (organisateurs) |
 | `GET /api/matches/{id}/bets/` | Paris de tous, après le coup d'envoi |
 | `GET, PUT /api/competitions/{id}/ranking-bet/` | Mon pari de classement |
 | `GET /api/competitions/{id}/ranking-bets/` | Ceux de tous, après le premier coup d'envoi |
@@ -52,7 +53,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
-Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points. Les heures y sont celles de Paris, été comme hiver ; la base reste en UTC et l'interface convertit pour chaque joueur.
+Les résultats se saisissent dans l'application, page `/results`, ou dans `/admin/`. Il faut le statut équipe et le droit de modifier un match. Dans l'admin, enregistrer un match recalcule les points. Les heures y sont celles de Paris, été comme hiver ; la base reste en UTC et l'interface convertit pour chaque joueur.
 
 ## Historique
 

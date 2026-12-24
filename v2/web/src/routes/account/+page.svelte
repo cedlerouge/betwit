@@ -50,6 +50,7 @@
 				Se déconnecter
 			</button>
 			<a href="/rules">Règles du jeu</a>
+			{#if data.me.can_enter_results}<a href="/results">Saisir un résultat</a>{/if}
 		</div>
 		{#if session.error}<p class="error" role="alert">{session.error}</p>{/if}
 	</section>

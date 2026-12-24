@@ -4,6 +4,7 @@ export interface Me {
 	email: string;
 	email_verified: boolean;
 	timezone: string;
+	can_enter_results: boolean;
 }
 
 export interface Nation {

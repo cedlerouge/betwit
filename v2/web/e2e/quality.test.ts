@@ -33,6 +33,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		createPlayer(player);
 		django(`
 m = match("Italie", "Irlande")
+User.objects.filter(username="${player}").update(is_staff=True, is_superuser=True)
 m.surprise_text, m.surprise_gain, m.surprise_loss = "Au moins un drop", 3, 2
 m.save()
 done = match("Écosse", "Italie")
@@ -73,7 +74,17 @@ settle_match(done)
 				.getAttribute('href');
 		const open = (await link('Italie', 'Irlande'))!;
 		const finished = (await link('Écosse', 'Italie'))!;
-		for (const path of ['/', open, finished, '/ranking', '/leaderboard', '/circles', '/account'])
+		for (const path of [
+			'/',
+			open,
+			finished,
+			'/ranking',
+			'/leaderboard',
+			'/circles',
+			'/account',
+			'/results',
+			finished.replace('matches', 'results')
+		])
 			await audit(path);
 		expect(violations).toEqual([]);
 	});
