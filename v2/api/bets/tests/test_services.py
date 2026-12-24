@@ -251,7 +251,7 @@ class AdminTests(BaseTestCase):
                 "competition": self.competition.pk,
                 "stage": "Journée 1",
                 "kickoff_0": "05/02/2027",
-                "kickoff_1": "20:10",
+                "kickoff_1": "21:10",  # Heure de Paris
                 "home": self.match.home_id,
                 "away": self.match.away_id,
                 "status": "finished",
@@ -267,6 +267,8 @@ class AdminTests(BaseTestCase):
         self.assertEqual(response.status_code, 302)
         # Cote 7 pour un seul pari : 14 + 4 + 4 + 2
         self.assertEqual(self.points(self.users[0]), 24)
+        self.match.refresh_from_db()
+        self.assertEqual(self.match.kickoff, datetime(2027, 2, 5, 20, 10, tzinfo=UTC))
 
     def test_deleting_the_last_pending_match_settles_the_ranking(self):
         a, b, c = self.nations[:3]

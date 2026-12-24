@@ -52,7 +52,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
-Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points.
+Les résultats se saisissent dans `/admin/` : enregistrer un match recalcule les points. Les heures y sont celles de Paris, été comme hiver ; la base reste en UTC et l'interface convertit pour chaque joueur.
 
 ## Historique
 

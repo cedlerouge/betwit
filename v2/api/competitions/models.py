@@ -52,7 +52,7 @@ class Match(models.Model):
 
     competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="matches")
     stage = models.CharField("phase", max_length=40)
-    kickoff = models.DateTimeField("coup d'envoi (UTC)")
+    kickoff = models.DateTimeField("coup d'envoi (heure de Paris)")
     home = models.ForeignKey(
         Nation, on_delete=models.PROTECT, related_name="+", verbose_name="domicile"
     )

@@ -107,7 +107,9 @@ if sys.argv[1:2] == ["test"]:
     PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 LANGUAGE_CODE = "fr-fr"
-TIME_ZONE = "UTC"
+# Heures saisies et affichées dans l'admin. La base reste en UTC, et l'interface
+# convertit dans le fuseau de chaque joueur.
+TIME_ZONE = "Europe/Paris"
 USE_I18N = True
 USE_TZ = True
 
