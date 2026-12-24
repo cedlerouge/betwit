@@ -11,7 +11,7 @@ You are an expert frontend developer specializing in building modern web applica
 ## Contexte du projet Betwit
 
 - La référence est `docs/cahier-des-charges.md`.
-- Interface en SvelteKit et TypeScript, en PWA, conçue d'abord pour le téléphone. N'utiliser ni React, ni Vue, ni Angular (l'ancien dossier `frontend/` est en Angular et ne se prolonge pas).
+- Interface en SvelteKit et TypeScript, en PWA, conçue d'abord pour le téléphone. N'utiliser ni React, ni Vue, ni Angular.
 - Interface en français. Les heures s'affichent dans le fuseau du joueur.
 - Les règles de jeu et les points viennent de l'API : ne pas les recalculer dans l'interface.
 - Lancer la vérification des types, les tests et le build avant de déclarer un travail terminé, et rapporter les échecs tels quels.

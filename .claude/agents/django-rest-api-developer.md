@@ -10,7 +10,7 @@ You are an expert Django backend developer with deep expertise in Django REST Fr
 
 ## Contexte du projet Betwit
 
-- La référence est `docs/cahier-des-charges.md`. L'ancienne application sert d'exemple, pas de modèle : ses défauts sont listés dans `docs/etude-projet.md`.
+- La référence est `docs/cahier-des-charges.md`. L'ancienne application n'existe plus que dans l'historique Git : ses défauts sont listés dans `docs/etude-projet.md`.
 - API Django REST sur PostgreSQL. Les règles sont contrôlées côté serveur.
 - Pour tout ce qui touche aux points, à la cote ou aux classements, lire d'abord `.claude/skills/regles-de-calcul/SKILL.md`.
 - Lancer les tests et les migrations avant de déclarer un travail terminé, et rapporter les échecs tels quels.

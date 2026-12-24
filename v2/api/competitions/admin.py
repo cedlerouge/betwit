@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.db import transaction
+from django.utils import timezone
 
 from bets.services import settle_match, settle_rankings
 
@@ -26,12 +27,15 @@ class MatchAdmin(admin.ModelAdmin):
     def delete_model(self, request, obj):
         with transaction.atomic():
             competition = obj.competition
+            competition.freeze_ranking(timezone.now())
             super().delete_model(request, obj)
             settle_rankings(competition)
 
     def delete_queryset(self, request, queryset):
         with transaction.atomic():
             competitions = list(Competition.objects.filter(matches__in=queryset).distinct())
+            for competition in competitions:
+                competition.freeze_ranking(timezone.now())
             super().delete_queryset(request, queryset)
             for competition in competitions:
                 settle_rankings(competition)

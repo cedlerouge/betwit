@@ -13,7 +13,7 @@ Site de pronostics rugby à points, sans argent, ouvert à tous, sur téléphone
 On saisit : score et nombre d'essais de chaque équipe, et on choisit de parier ou de passer sur le pari surprise.
 
 - Un seul pari par joueur et par match, commun à toutes ses équipes.
-- Modifiable jusqu'au coup d'envoi, contrôlé par le serveur.
+- Modifiable jusqu'au coup d'envoi, contrôlé par le serveur. Un report décidé après l'heure prévue ne rouvre pas les paris, déjà dévoilés.
 - Saisie refusée si essais × 5 dépasse le score.
 - Les paris des autres et la cote sont cachés avant le coup d'envoi.
 - Pas de pari : 0 point.

@@ -3,11 +3,13 @@ from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
+from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -56,6 +58,9 @@ class AccountTests(TestCase):
             {"username": "lea", "email": "autre@example.com"},
             {"username": "autre", "email": "LEA@example.com"},
             {"username": "a@b", "email": "autre@example.com"},
+            {"username": "site-pirate.com", "email": "autre@example.com"},
+            {"username": "deux mots", "email": "autre@example.com"},
+            {"username": "a" * 31, "email": "autre@example.com"},
             {"username": "autre", "email": "autre@example.com", "password": "12345678"},
             {"username": "autre", "email": "autre@example.com", "timezone": "Mars/Base"},
         ]
@@ -192,3 +197,50 @@ class InactiveAccountTests(TestCase):
         ):
             self.assertEqual(warn_inactive_users(), 0)
         self.assertIsNone(User.objects.get().inactivity_warned_at)
+
+
+class UserAdminTests(TestCase):
+    def setUp(self):
+        self.assistant = User.objects.create_user("aide", "aide@example.com", is_staff=True)
+        self.assistant.user_permissions.set(
+            Permission.objects.filter(content_type__app_label="accounts")
+        )
+        self.boss = User.objects.create_superuser("chef", "chef@example.com", PASSWORD)
+        self.player = User.objects.create_user("lea", "lea@example.com", PASSWORD)
+
+    def edit(self, user, **data):
+        return self.client.post(
+            reverse("admin:accounts_user_change", args=[user.pk]),
+            {
+                "username": user.username,
+                "email": user.email,
+                "timezone": "Europe/Paris",
+                "date_joined_0": "01/01/2027",
+                "date_joined_1": "10:00",
+                "is_active": "on",
+                **data,
+            },
+        )
+
+    def test_assistant_moderates_players_without_giving_rights(self):
+        self.client.force_login(self.assistant)
+        response = self.edit(self.player, username="renomme", is_staff="on", is_superuser="on")
+        self.assertEqual(response.status_code, 302)
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.username, "renomme")
+        self.assertFalse(self.player.is_staff or self.player.is_superuser)
+
+    def test_assistant_cannot_touch_organisers(self):
+        self.client.force_login(self.assistant)
+        for user in (self.assistant, self.boss):
+            self.assertEqual(self.edit(user, is_superuser="on").status_code, 403)
+            for page in ("auth_user_password_change", "accounts_user_delete"):
+                url = reverse(f"admin:{page}", args=[user.pk])
+                self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+        self.assertTrue(User.objects.get(username="chef").check_password(PASSWORD))
+
+    def test_superuser_gives_rights(self):
+        self.client.force_login(self.boss)
+        self.edit(self.player, is_staff="on")
+        self.player.refresh_from_db()
+        self.assertTrue(self.player.is_staff)

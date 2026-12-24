@@ -11,7 +11,9 @@
 		if (match.status === 'cancelled') return 'Annulé';
 		if (finished) return bet ? '' : 'Pas de pari';
 		if (match.is_open) return bet ? 'Modifier mon pari' : 'Parier';
-		return 'En cours, paris fermés';
+		return Date.parse(match.kickoff) > Date.now()
+			? 'Reporté, paris fermés'
+			: 'En cours, paris fermés';
 	});
 </script>
 

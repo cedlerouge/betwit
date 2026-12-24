@@ -4,6 +4,8 @@ from rest_framework import serializers
 
 from .models import User
 
+MAX_USERNAME = 30
+
 
 def check_password_strength(password, user):
     try:
@@ -20,6 +22,13 @@ class MeSerializer(serializers.ModelSerializer):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    # Sans « @ », qui rendrait la connexion ambiguë, ni « . », qu'une messagerie
+    # transformerait en lien : le pseudo figure dans les e-mails envoyés.
+    username = serializers.RegexField(
+        r"^[\w-]+\Z",
+        max_length=MAX_USERNAME,
+        error_messages={"invalid": "Utilisez seulement des lettres, des chiffres, « - » et « _ »."},
+    )
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
     class Meta:
@@ -27,9 +36,6 @@ class RegisterSerializer(serializers.ModelSerializer):
         fields = ["username", "email", "password", "timezone"]
 
     def validate_username(self, value):
-        # Un « @ » rendrait la connexion par e-mail ou pseudo ambiguë.
-        if "@" in value:
-            raise serializers.ValidationError("Le pseudo ne peut pas contenir « @ ».")
         if User.objects.filter(username__iexact=value).exists():
             raise serializers.ValidationError("Ce pseudo est déjà utilisé.")
         return value

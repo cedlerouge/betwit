@@ -40,6 +40,7 @@ export interface Match {
 	kickoff: string;
 	status: 'scheduled' | 'finished' | 'cancelled';
 	is_open: boolean;
+	bets_visible: boolean;
 	home: Nation;
 	away: Nation;
 	home_score: number | null;

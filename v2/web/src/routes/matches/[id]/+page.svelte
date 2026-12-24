@@ -52,7 +52,11 @@
 					<dd class="muted">{match.home_tries} – {match.away_tries} aux essais</dd>
 				</dl>
 			{:else}
-				<p>Le match a commencé, les paris sont fermés.</p>
+				<p>
+					{Date.parse(match.kickoff) > Date.now()
+						? 'Ce match a été reporté après la fermeture des paris. Ils restent fermés.'
+						: 'Le match a commencé, les paris sont fermés.'}
+				</p>
 			{/if}
 			{#if finished || bet}
 				<GapLine

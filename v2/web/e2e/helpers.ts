@@ -13,7 +13,7 @@ from datetime import timedelta
 from django.utils import timezone
 from accounts.models import User
 from bets.services import save_match_bet, settle_match
-from competitions.models import Match
+from competitions.models import Competition, Match
 from scoring import MatchScore
 def match(home, away):
     return Match.objects.get(competition__year=2027, home__name=home, away__name=away)
@@ -28,9 +28,10 @@ def match(home, away):
 export function resetCalendar() {
 	django(`
 for index, m in enumerate(Match.objects.filter(competition__year=2027).order_by("pk")):
-    m.kickoff = timezone.now() + timedelta(days=index + 1)
-    m.status = "scheduled"
-    m.save()
+    Match.objects.filter(pk=m.pk).update(
+        kickoff=timezone.now() + timedelta(days=index + 1), status="scheduled", bets_closed_at=None
+    )
+Competition.objects.update(ranking_closed_at=None)
 `);
 }
 

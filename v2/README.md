@@ -12,8 +12,6 @@ Refonte de Betwit : pronostics rugby à points, en PWA.
 - `web/` : SvelteKit en PWA.
 - `compose.yaml` : mise en ligne avec Docker Compose.
 
-L'ancienne application, à la racine du dépôt, reste inchangée.
-
 ## Essai local, sans HTTPS
 
     docker compose --env-file local.env up -d --build --wait api web tasks mail

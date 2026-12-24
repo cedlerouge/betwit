@@ -238,3 +238,50 @@ class ResultApiTests(ApiTestCase):
         self.kick_off()
         self.enter(self.staff)
         self.assertIsNotNone(self.lea.ranking_bets.get().points)
+
+
+class PostponedMatchTests(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.later = timezone.now() + timedelta(days=7)
+        self.bet(self.lea)
+        self.rank(self.lea, [self.a, self.b])
+
+    def move(self, kickoff, **changes):
+        match = Match.objects.get()
+        for name, value in {"kickoff": kickoff, **changes}.items():
+            setattr(match, name, value)
+        match.save()
+
+    def test_postponed_before_kickoff_stays_open(self):
+        self.move(self.later)
+        self.assertEqual(self.bet(self.lea).status_code, 200)
+        self.assertEqual(self.rank(self.lea, [self.b, self.a]).status_code, 200)
+
+    def test_postponed_after_kickoff_stays_closed(self):
+        self.kick_off()
+        self.move(self.later)
+        self.assertEqual(self.bet(self.tom).status_code, 409)
+        self.assertEqual(self.rank(self.tom, [self.a, self.b]).status_code, 409)
+        data = self.as_user(self.tom).get(self.match_url).data
+        self.assertEqual((data["is_open"], data["bets_visible"]), (False, True))
+        self.assertEqual(self.as_user(self.tom).get(self.match_url + "bets/").status_code, 200)
+
+    def test_cancelling_the_first_match_does_not_reopen_the_ranking(self):
+        Match.objects.create(
+            competition=self.competition, stage="J2", kickoff=self.later, home=self.b, away=self.a
+        )
+        self.kick_off()
+        Match.objects.exclude(pk=self.match.pk).update(kickoff=self.later)
+        match = Match.objects.get(pk=self.match.pk)
+        match.status = Match.Status.CANCELLED
+        match.save()
+        self.assertEqual(self.rank(self.tom, [self.a, self.b]).status_code, 409)
+
+    def test_organiser_can_undo_a_typing_error(self):
+        self.kick_off()
+        self.move(self.later)
+        self.move(self.later, bets_closed_at=None)
+        Competition.objects.update(ranking_closed_at=None)
+        self.assertEqual(self.bet(self.tom).status_code, 200)
+        self.assertEqual(self.rank(self.tom, [self.a, self.b]).status_code, 200)

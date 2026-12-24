@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from scoring import MatchScore, Outcome, Surprise, check_score
 
@@ -25,6 +26,13 @@ class Competition(models.Model):
     name = models.CharField("nom", max_length=80)
     year = models.PositiveSmallIntegerField("année")
     state = models.CharField("état", max_length=10, choices=State.choices, default=State.UPCOMING)
+    ranking_closed_at = models.DateTimeField(
+        "paris de classement fermés depuis",
+        null=True,
+        blank=True,
+        help_text="Rempli au premier coup d'envoi : reporter ou annuler un match ne rouvre pas "
+        "des paris déjà dévoilés. À vider seulement si une heure avait été mal saisie.",
+    )
 
     class Meta:
         verbose_name = "compétition"
@@ -39,9 +47,17 @@ class Competition(models.Model):
     @property
     def ranking_deadline(self):
         """Coup d'envoi du premier match, ou None s'il n'y a pas de match."""
+        if self.ranking_closed_at:
+            return self.ranking_closed_at
         return self.matches.exclude(status=Match.Status.CANCELLED).aggregate(
             first=models.Min("kickoff")
         )["first"]
+
+    def freeze_ranking(self, now):
+        """À appeler avant de modifier un match : retient la fermeture déjà passée."""
+        if self.ranking_closed_at is None and self.bets_visible(now):
+            self.ranking_closed_at = self.ranking_deadline
+            self.save(update_fields=["ranking_closed_at"])
 
     def bets_visible(self, now):
         """Les paris de classement se dévoilent au premier coup d'envoi."""
@@ -58,6 +74,13 @@ class Match(models.Model):
     competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="matches")
     stage = models.CharField("phase", max_length=40)
     kickoff = models.DateTimeField("coup d'envoi (heure de Paris)")
+    bets_closed_at = models.DateTimeField(
+        "paris fermés depuis (heure de Paris)",
+        null=True,
+        blank=True,
+        help_text="Rempli si le match est reporté après l'heure prévue : ses paris, déjà dévoilés, "
+        "restent fermés. À vider seulement si l'heure avait été mal saisie.",
+    )
     home = models.ForeignKey(
         Nation, on_delete=models.PROTECT, related_name="+", verbose_name="domicile"
     )
@@ -116,6 +139,12 @@ class Match(models.Model):
     def __str__(self):
         return f"{self.home} - {self.away}"
 
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        if self.pk and (fields is None or {"kickoff", "status"} & set(fields)):
+            self._keep_bets_closed(timezone.now())
+        super().save(*args, **kwargs)
+
     def clean(self):
         for side in ("home", "away"):
             score = getattr(self, f"{side}_score")
@@ -126,13 +155,22 @@ class Match(models.Model):
                 except ValueError as error:
                     raise ValidationError({f"{side}_tries": str(error)}) from error
 
+    def _keep_bets_closed(self, now):
+        """Un report ou une annulation ne rouvre pas des paris déjà dévoilés."""
+        before = Match.objects.select_related("competition").filter(pk=self.pk).first()
+        if before is None:
+            return
+        before.competition.freeze_ranking(now)
+        if self.bets_closed_at is None and before.kickoff <= now < self.kickoff:
+            self.bets_closed_at = before.kickoff
+
     def is_open(self, now):
         """Les paris ferment à l'heure exacte du coup d'envoi."""
-        return self.status == self.Status.SCHEDULED and now < self.kickoff
+        return self.status == self.Status.SCHEDULED and not self.bets_visible(now)
 
     def bets_visible(self, now):
         """Les paris de chacun se dévoilent au coup d'envoi."""
-        return now >= self.kickoff
+        return now >= (self.bets_closed_at or self.kickoff)
 
     @property
     def result(self) -> MatchScore:

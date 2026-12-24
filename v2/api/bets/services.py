@@ -97,7 +97,7 @@ def visible_odds(match, now):
     Entre le coup d'envoi et le résultat, les paris sont fermés : les cotes
     calculées ici sont celles que settle_match enregistrera.
     """
-    if now < match.kickoff or match.status == Match.Status.CANCELLED:
+    if not match.bets_visible(now) or match.status == Match.Status.CANCELLED:
         return None
     if match.odds_home is not None:
         return match.odds

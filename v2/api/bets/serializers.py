@@ -86,6 +86,7 @@ class MatchSerializer(serializers.ModelSerializer):
     home = NationSerializer()
     away = NationSerializer()
     is_open = serializers.SerializerMethodField()
+    bets_visible = serializers.SerializerMethodField()
     surprise = serializers.SerializerMethodField()
     odds = serializers.SerializerMethodField()
     my_bet = serializers.SerializerMethodField()
@@ -99,6 +100,7 @@ class MatchSerializer(serializers.ModelSerializer):
             "kickoff",
             "status",
             "is_open",
+            "bets_visible",
             "home",
             "away",
             "home_score",
@@ -112,6 +114,9 @@ class MatchSerializer(serializers.ModelSerializer):
 
     def get_is_open(self, match):
         return match.is_open(self.context["now"])
+
+    def get_bets_visible(self, match):
+        return match.bets_visible(self.context["now"])
 
     def get_surprise(self, match):
         if not match.surprise_text:

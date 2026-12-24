@@ -39,11 +39,11 @@
 	<h1>Créer un compte</h1>
 	<Field
 		label="Pseudo"
-		hint="Visible par les autres joueurs."
+		hint="Visible par les autres joueurs. Lettres, chiffres, - et _."
 		bind:value={username}
 		autocomplete="username"
 		autocapitalize="none"
-		maxlength={150}
+		maxlength={30}
 		required
 		errors={form.fields.username}
 	/>
