@@ -181,6 +181,7 @@ class StandingSerializer(serializers.Serializer):
 
 class LeaderboardRowSerializer(serializers.Serializer):
     rank = serializers.IntegerField()
+    previous_rank = serializers.IntegerField(allow_null=True)
     username = serializers.CharField(source="user.username")
     points = serializers.FloatField()
     correct_outcomes = serializers.IntegerField()

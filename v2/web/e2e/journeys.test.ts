@@ -148,6 +148,20 @@ settle_match(m)
 		/Bonus défensif, Italie\s*\+4/
 	]);
 	await expect(page.getByRole('row', { name: /novice/ })).toContainText('Italie défensif');
+
+	// Au match suivant, novice trouve le score exact et passe devant.
+	django(`
+m = match("Galles", "Irlande")
+save_match_bet(User.objects.get(username="novice"), m, MatchScore(12, 30, 1, 4))
+m.kickoff = timezone.now()
+m.status, m.home_score, m.away_score, m.home_tries, m.away_tries = "finished", 12, 30, 1, 4
+m.save()
+settle_match(m)
+`);
+	await page.goto('/leaderboard');
+	await expect(page.getByText('Vous êtes 1er sur 2, avec 29 points.')).toBeVisible();
+	await expect(page.getByText('1 place gagnée au dernier match.')).toBeVisible();
+	await expect(page.getByRole('row', { name: /2.*1 place perdue.*expert/ })).toBeVisible();
 });
 
 test('pronostiquer le classement final', async ({ page }) => {

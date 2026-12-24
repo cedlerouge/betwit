@@ -3,7 +3,7 @@
 Les règles elles-mêmes sont dans le paquet `scoring`.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.db import transaction
@@ -219,14 +219,21 @@ class LeaderboardRow:
     points: Decimal
     correct_outcomes: int
     exact_gaps: int
+    previous_rank: int | None = None
 
 
-def leaderboard(competition, circle=None):
+def leaderboard(competition, circle=None, before=None):
     """Classement des joueurs, ou des membres d'une équipe d'amis.
 
     Égalité : bonnes issues, puis écarts exacts. Sinon, même rang.
+    `before` : le dernier match, pour obtenir le classement qui le précédait.
     """
     settled = Q(match__competition=competition, points__isnull=False)
+    ranking_bets = competition.ranking_bets.filter(points__isnull=False)
+    if before is not None:
+        settled &= ~Q(match=before)
+        # Ces points n'arrivent qu'une fois le dernier match joué.
+        ranking_bets = ranking_bets.none()
     match_totals = {
         row["user"]: row
         for row in MatchBet.objects.filter(settled)
@@ -237,9 +244,7 @@ def leaderboard(competition, circle=None):
             exact=Count("pk", filter=Q(gap_exact=True)),
         )
     }
-    ranking_totals = dict(
-        competition.ranking_bets.filter(points__isnull=False).values_list("user", "points")
-    )
+    ranking_totals = dict(ranking_bets.values_list("user", "points"))
 
     if circle is not None:
         users = User.objects.filter(memberships__circle=circle)
@@ -260,6 +265,20 @@ def leaderboard(competition, circle=None):
         rows.append(LeaderboardRow(rank, user, *key))
         previous = key
     return rows
+
+
+def leaderboard_with_changes(competition, circle=None):
+    """Classement complété du rang de chacun avant le dernier match joué.
+
+    Ce rang reste vide après un seul match, ou pour un joueur qui n'était pas classé.
+    """
+    rows = leaderboard(competition, circle)
+    finished = competition.matches.filter(status=Match.Status.FINISHED)
+    latest = finished.order_by("-kickoff", "-pk")[:2]
+    if len(latest) < 2:
+        return rows
+    ranks = {row.user.pk: row.rank for row in leaderboard(competition, circle, latest[0])}
+    return [replace(row, previous_rank=ranks.get(row.user.pk)) for row in rows]
 
 
 # Au-delà, les courbes ne se lisent plus et la réponse grossit inutilement.
