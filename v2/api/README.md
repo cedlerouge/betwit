@@ -49,7 +49,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 | `GET /api/matches/{id}/bets/` | Paris de tous, après le coup d'envoi |
 | `GET, PUT /api/competitions/{id}/ranking-bet/` | Mon pari de classement |
 | `GET /api/competitions/{id}/ranking-bets/` | Ceux de tous, après le premier coup d'envoi |
-| `GET /api/competitions/{id}/leaderboard/` | Classement des joueurs, ma ligne dans `me` |
+| `GET /api/competitions/{id}/leaderboard/` | Classement des joueurs, ma ligne dans `me`. `previous_rank` : rang avant le dernier match |
 | `GET /api/competitions/{id}/progress/` | Points match par match des 10 premiers et les miens, moyenne du groupe. Accepte `?circle={id}` |
 
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.

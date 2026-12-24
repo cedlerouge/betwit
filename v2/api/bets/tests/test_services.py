@@ -17,6 +17,7 @@ from ..services import (
     BetClosed,
     BetError,
     leaderboard,
+    leaderboard_with_changes,
     save_match_bet,
     save_ranking_bet,
     settle_match,
@@ -221,6 +222,49 @@ class LeaderboardTests(BaseTestCase):
             [(row.rank, row.user.username) for row in rows],
             [(1, "joueur1"), (2, "joueur0"), (2, "nouveau")],
         )
+
+    def ranks(self, circle=None):
+        rows = leaderboard_with_changes(self.competition, circle)
+        return {row.user.username: (row.previous_rank, row.rank) for row in rows}
+
+    def test_rank_changes(self):
+        a, b, c = self.users
+        save_match_bet(a, self.match, RESULT, now=BEFORE)
+        save_match_bet(b, self.match, WRONG, now=BEFORE)
+        second = self.add_match(self.nations[2], self.nations[3])
+        Match.objects.filter(pk=second.pk).update(kickoff=KICKOFF + timedelta(days=1))
+        save_match_bet(a, second, WRONG, now=BEFORE)
+        save_match_bet(b, second, RESULT, now=BEFORE)
+        save_match_bet(c, second, RESULT, now=BEFORE)
+
+        self.finish(self.match)
+        # Un seul match joué : rien à comparer.
+        self.assertEqual(self.ranks(), {"joueur0": (None, 1), "joueur1": (None, 2)})
+
+        # Issue seule à 2 × 4,67 pour b et c, contre 2 × 7 au premier match pour a.
+        self.finish(second)
+        self.assertEqual(self.ranks(), {"joueur0": (1, 1), "joueur1": (2, 2), "joueur2": (None, 2)})
+
+        # Le résultat corrigé recalcule aussi l'évolution.
+        self.finish(self.match, WRONG)
+        self.assertEqual(self.ranks()["joueur0"], (2, 3))
+
+        circle = Circle.objects.create(name="Duo", owner=a)
+        for user in (a, b):
+            Membership.objects.create(user=user, circle=circle)
+        self.assertEqual(self.ranks(circle), {"joueur0": (2, 2), "joueur1": (1, 1)})
+
+    def test_rank_before_the_last_match_ignores_the_ranking_bets(self):
+        a, b, _ = self.users
+        second = self.add_match(self.nations[0], self.nations[1])
+        Match.objects.filter(pk=second.pk).update(kickoff=KICKOFF + timedelta(days=1))
+        save_match_bet(a, self.match, MatchScore(30, 0, 3, 0), now=BEFORE)
+        save_match_bet(b, self.match, RESULT, now=BEFORE)
+        save_ranking_bet(a, self.competition, self.nations[:2], now=BEFORE)
+        self.finish(self.match)
+        self.finish(second)
+        settle_rankings(self.competition)
+        self.assertEqual(self.ranks(), {"joueur0": (2, 1), "joueur1": (1, 2)})
 
     def test_other_competitions_are_ignored(self):
         save_match_bet(self.users[0], self.match, RESULT, now=BEFORE)

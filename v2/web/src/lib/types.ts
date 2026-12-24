@@ -124,6 +124,8 @@ export interface Standing {
 
 export interface LeaderboardRow {
 	rank: number;
+	/** Rang avant le dernier match, null s'il n'y a rien à comparer. */
+	previous_rank: number | null;
 	username: string;
 	points: number;
 	correct_outcomes: number;

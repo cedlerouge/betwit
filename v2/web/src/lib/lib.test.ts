@@ -5,7 +5,7 @@ import { explain } from './details.ts';
 import { countdown, dayAndTime, groupBy, points, signed, time } from './format.ts';
 import { describe, position, scoringZone } from './gap.ts';
 import { safeNext } from './nav.ts';
-import { scale, steps, totals } from './progress.ts';
+import { rankChange, scale, steps, totals } from './progress.ts';
 import type { Bonus } from './types.ts';
 
 suite('ligne d’écart', () => {
@@ -109,6 +109,19 @@ test('explique les points d’un pari', () => {
 	expect(explain({ ...match, my_bet: { ...bet, details: null } })).toBeNull();
 	expect(explain({ ...match, my_bet: null })).toBeNull();
 	expect([signed(9.34), signed(-1)]).toEqual(['+9,34', '−1']);
+});
+
+test('évolution du rang', () => {
+	expect(rankChange({ rank: 1, previous_rank: null })).toBeNull();
+	expect(rankChange({ rank: 1, previous_rank: 3 })).toEqual({
+		mark: '▲ 2',
+		label: '2 places gagnées'
+	});
+	expect(rankChange({ rank: 4, previous_rank: 3 })).toEqual({
+		mark: '▼ 1',
+		label: '1 place perdue'
+	});
+	expect(rankChange({ rank: 2, previous_rank: 2 })).toEqual({ mark: '=', label: 'rang inchangé' });
 });
 
 test('groupBy garde l’ordre', () => {
