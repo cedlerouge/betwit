@@ -1,0 +1,21 @@
+[tool.ruff]
+line-length = 100
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests.py" = ["S105", "S106"]
+"**/tests/*" = ["S105", "S106"]
+"config/settings.py" = ["S105"]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["*/migrations/*", "*/tests.py", "*/tests/*", "manage.py", "config/asgi.py", "config/wsgi.py", ".venv/*"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true

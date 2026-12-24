@@ -1,0 +1,12 @@
+*
+!accounts
+!bets
+!circles
+!competitions
+!config
+!scoring
+!manage.py
+!requirements.txt
+**/__pycache__
+**/tests.py
+**/tests

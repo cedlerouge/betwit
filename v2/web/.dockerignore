@@ -1,0 +1,8 @@
+node_modules
+build
+.svelte-kit
+.env*
+e2e
+playwright.config.ts
+test-results
+playwright-report

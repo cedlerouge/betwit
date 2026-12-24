@@ -1,0 +1,137 @@
+export interface Me {
+	id: number;
+	username: string;
+	email: string;
+	email_verified: boolean;
+	timezone: string;
+	can_enter_results: boolean;
+}
+
+export interface Nation {
+	id: number;
+	name: string;
+	flag_code: string;
+}
+
+export interface Competition {
+	id: number;
+	name: string;
+	year: number;
+	state: 'upcoming' | 'active' | 'archived';
+	ranking_deadline: string | null;
+}
+
+export interface Score {
+	home_score: number;
+	away_score: number;
+	home_tries: number;
+	away_tries: number;
+}
+
+export interface MatchBet extends Score {
+	surprise_accepted: boolean;
+	points: number | null;
+}
+
+export interface Match {
+	id: number;
+	competition: number;
+	stage: string;
+	kickoff: string;
+	status: 'scheduled' | 'finished' | 'cancelled';
+	is_open: boolean;
+	bets_visible: boolean;
+	home: Nation;
+	away: Nation;
+	home_score: number | null;
+	away_score: number | null;
+	home_tries: number | null;
+	away_tries: number | null;
+	surprise: { text: string; gain: number; loss: number; happened: boolean | null } | null;
+	odds: { home: number; draw: number; away: number } | null;
+	my_bet: MatchBet | null;
+}
+
+export interface PastMatch extends Score {
+	id: number;
+	kickoff: string;
+	home: string;
+	away: string;
+}
+
+/** Moyennes par match, null sans match enregistré. */
+export interface TeamForm {
+	matches: PastMatch[];
+	scored: number | null;
+	conceded: number | null;
+	tries: number | null;
+}
+
+export interface MatchStats {
+	home: TeamForm;
+	away: TeamForm;
+	meetings: {
+		since: number | null;
+		home_wins: number;
+		draws: number;
+		away_wins: number;
+		matches: PastMatch[];
+	};
+}
+
+export interface PlayerBet extends MatchBet {
+	username: string;
+}
+
+export interface RankingBet {
+	username: string;
+	nations: number[];
+	grand_slam: boolean;
+	lost_every_match: boolean;
+	points: number | null;
+}
+
+export interface Standing {
+	nation: Nation;
+	played: number;
+	won: number;
+	drawn: number;
+	lost: number;
+	difference: number;
+	points: number;
+}
+
+export interface LeaderboardRow {
+	rank: number;
+	username: string;
+	points: number;
+	correct_outcomes: number;
+	exact_gaps: number;
+}
+
+export interface Page<T> {
+	count: number;
+	next: string | null;
+	results: T[];
+}
+
+export interface Circle {
+	id: number;
+	name: string;
+	owner: string;
+	is_owner: boolean;
+	invite_code?: string;
+	members: { id: number; username: string; joined_at: string }[];
+}
+
+export interface JoinRequest {
+	id: number;
+	username: string;
+	created_at: string;
+}
+
+export interface Invitation {
+	name: string;
+	owner: string;
+	state: 'none' | 'pending' | 'member';
+}

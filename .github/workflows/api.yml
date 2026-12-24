@@ -1,0 +1,61 @@
+name: API
+
+on:
+  push:
+    branches: [v2, master]
+    paths: ["v2/api/**", ".github/workflows/api.yml"]
+  pull_request:
+    paths: ["v2/api/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: v2/api
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: betwit
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      # Valeurs propres à la CI, sans DJANGO_DEBUG : on teste les réglages de production.
+      DJANGO_SECRET_KEY: ci-only
+      DJANGO_ALLOWED_HOSTS: localhost
+      POSTGRES_DB: betwit
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: v2/api/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Style
+        run: ruff check . && ruff format --check .
+      - name: Migrations à jour
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: coverage run manage.py test
+      - name: Couverture
+        run: coverage report

@@ -1,0 +1,25 @@
+name: Conteneurs
+
+on:
+  push:
+    branches: [v2, master]
+    paths: ["v2/**", ".github/workflows/containers.yml"]
+  pull_request:
+    paths: ["v2/**", ".github/workflows/containers.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: v2/smoke.sh
