@@ -5,13 +5,15 @@
 	import Badge from '#lib/components/Badge.svelte';
 	import GapLine from '#lib/components/GapLine.svelte';
 	import MatchStats from '#lib/components/MatchStats.svelte';
-	import { dayAndTime, number, points } from '#lib/format.ts';
+	import { explain } from '#lib/details.ts';
+	import { dayAndTime, number, points, signed } from '#lib/format.ts';
 	import type { MatchBet } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const match = $derived(data.match);
 	const bet = $derived(match.my_bet);
+	const details = $derived(explain(match));
 	const finished = $derived(match.status === 'finished');
 	const bonuses = (from: MatchBet) => describeBonuses(from, match.home.name, match.away.name);
 </script>
@@ -82,7 +84,18 @@
 					Votre pari : {bet.home_score}–{bet.away_score}, essais {bet.home_tries}–{bet.away_tries}{#if bet.points !== null},
 						{points(bet.points)}{/if}
 				</p>
-				{#if bonuses(bet)}<p class="mine">Vos bonus : {bonuses(bet)}</p>{/if}
+				{#if details?.length}
+					<table class="details">
+						<caption class="visually-hidden">Détail de mes points</caption>
+						<tbody>
+							{#each details as { label, points } (label)}
+								<tr><th class="text" scope="row">{label}</th><td>{signed(points)}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				{:else if details}
+					<p class="muted">Aucun élément de votre pari n'était juste.</p>
+				{:else if bonuses(bet)}<p class="mine">Vos bonus : {bonuses(bet)}</p>{/if}
 			{:else if data.me}
 				<p class="muted">Vous n'avez pas parié sur ce match.</p>
 			{/if}
@@ -205,6 +218,9 @@
 		background: var(--mine-soft);
 		border-radius: var(--radius);
 		text-align: center;
+	}
+	.details td {
+		font-weight: 700;
 	}
 	.nowrap {
 		white-space: nowrap;

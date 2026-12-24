@@ -120,6 +120,27 @@ class MatchPointsTests(TestCase):
                 scored = score_bet(exact, self.result, self.odds, surprise, accepted)
                 self.assertEqual(scored.points, expected)
 
+    def test_details(self):
+        surprise = Surprise(gain=3, loss=2, happened=False)
+        scored = score_bet(
+            score(27, 17, 3, 2), self.result, self.odds, surprise, True, Bonus.OFFENSIVE
+        )
+        self.assertEqual(
+            scored.details,
+            {
+                "outcome": 7,
+                "gap_close": 2,
+                "away_score": 2,
+                "home_tries": 1,
+                "away_tries": 1,
+                "home_bonus": -2,
+                "surprise": -2,
+            },
+        )
+        self.assertEqual(scored.points, 9)
+        exact = score_bet(self.result, self.result, self.odds).details
+        self.assertEqual((exact["gap_exact"], "gap_close" in exact), (4, False))
+
     def test_total_can_be_negative(self):
         missed = Surprise(gain=3, loss=2, happened=False)
         scored = score_bet(score(17, 24, 2, 3), self.result, self.odds, missed, True)

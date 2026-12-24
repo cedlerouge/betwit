@@ -3,7 +3,17 @@
 	import { scale, steps, totals } from '#lib/progress.ts';
 	import type { Progress } from '#lib/types.ts';
 
-	let { progress, me }: { progress: Progress; me: string } = $props();
+	let {
+		progress,
+		me,
+		rival: chosen,
+		onchoose
+	}: {
+		progress: Progress;
+		me: string;
+		rival: string | undefined;
+		onchoose: (username: string) => void;
+	} = $props();
 	const id = $props.id();
 
 	const HEIGHT = 260;
@@ -19,9 +29,7 @@
 	const mine = $derived(lines.find((line) => line.username === me));
 	const others = $derived(lines.filter((line) => line.username !== me));
 
-	// Par défaut, le mieux classé des autres. Un choix absent du groupe affiché est ignoré.
-	let chosen = $state('');
-	const rival = $derived(others.find((line) => line.username === chosen) ?? others[0]);
+	const rival = $derived(others.find((line) => line.username === chosen));
 
 	let width = $state(360);
 	let hovered = $state<number | null>(null);
@@ -66,10 +74,10 @@
 	}
 </script>
 
-{#if others.length && mine}
+{#if rival && mine}
 	<div class="row">
 		<label for={id}>Me comparer à</label>
-		<select {id} value={rival.username} onchange={(event) => (chosen = event.currentTarget.value)}>
+		<select {id} value={rival.username} onchange={(event) => onchoose(event.currentTarget.value)}>
 			{#each others as { username } (username)}<option>{username}</option>{/each}
 		</select>
 	</div>

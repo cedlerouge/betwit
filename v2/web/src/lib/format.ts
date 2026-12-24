@@ -42,6 +42,13 @@ export const number = (value: number) => decimal.format(value);
 export const points = (value: number) =>
 	`${number(value)} ${Math.abs(value) < 2 ? 'point' : 'points'}`;
 
+const withSign = new Intl.NumberFormat('fr-FR', {
+	maximumFractionDigits: 2,
+	signDisplay: 'exceptZero'
+});
+/** « +4 », « −1 ». */
+export const signed = (value: number) => withSign.format(value).replace('-', '−');
+
 /** Regroupe en gardant l'ordre d'apparition. */
 export function groupBy<T>(items: T[], key: (item: T) => string): [string, T[]][] {
 	const groups = new Map<string, T[]>();

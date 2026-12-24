@@ -149,6 +149,20 @@ class BetApiTests(ApiTestCase):
         self.finish()
         self.assertEqual(client.get(self.match_url).data["odds"], live)
 
+    def test_details_of_my_points(self):
+        self.bet(self.lea, home_bonus="offensive")
+        client = self.as_user(self.lea)
+        self.assertIsNone(client.get(self.match_url).data["my_bet"]["details"])
+        self.kick_off()
+        self.finish()
+        for bet in (
+            client.get(self.match_url).data["my_bet"],
+            client.get(self.base + "matches/").data[0]["my_bet"],
+        ):
+            self.assertEqual(bet["details"]["outcome"], 14)
+            self.assertEqual(bet["details"]["home_bonus"], -2)
+            self.assertEqual(sum(bet["details"].values()), bet["points"])
+
     def test_no_bet_no_odds(self):
         self.kick_off()
         self.assertIsNone(APIClient().get(self.match_url).data["odds"])

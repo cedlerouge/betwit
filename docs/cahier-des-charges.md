@@ -75,7 +75,7 @@ Les points ne sont calculés que pour un match marqué « terminé ». Corriger 
 1. Compte : inscription avec vérification de l'e-mail, connexion, mot de passe oublié, suppression du compte.
 2. Matchs : calendrier à l'heure du joueur, saisie et modification des paris.
 3. Classement final : saisie avant le 5 février.
-4. Classements : général, par équipe d'amis, nations.
+4. Classements : général, par équipe d'amis, nations. Courbe des points, comparaison avec un joueur, points pari par pari, détail des points de chaque pari.
 5. Équipes d'amis : création, lien d'invitation, demande acceptée ou refusée par le propriétaire, départ, retrait d'un membre.
    - Le propriétaire peut changer le lien, ce qui désactive l'ancien.
    - S'il part ou supprime son compte, l'équipe passe au plus ancien membre. Sans autre membre, elle est supprimée.

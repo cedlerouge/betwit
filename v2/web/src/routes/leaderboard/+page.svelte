@@ -9,6 +9,10 @@
 	const mine = $derived(data.board?.me);
 	const progress = $derived(data.progress?.matches.length ? data.progress : null);
 	const player = $derived(progress?.players.find((p) => p.username === data.me?.username));
+	const others = $derived(progress?.players.filter((p) => p !== player) ?? []);
+	// Par défaut, le mieux classé des autres. Un choix absent du groupe affiché est ignoré.
+	let chosen = $state('');
+	const rival = $derived(others.find((p) => p.username === chosen) ?? others[0]);
 	const link = (page: number) =>
 		`?page=${page}${data.circle ? `&circle=${encodeURIComponent(data.circle)}` : ''}`;
 </script>
@@ -33,7 +37,14 @@
 		{#if progress && data.me}
 			<section class="card stack">
 				<h2>Évolution des points</h2>
-				{#key data.circle}<ProgressChart {progress} me={data.me.username} />{/key}
+				{#key data.circle}
+					<ProgressChart
+						{progress}
+						me={data.me.username}
+						rival={rival?.username}
+						onchoose={(username) => (chosen = username)}
+					/>
+				{/key}
 				{#if data.board.count > progress.players.length}
 					<p class="muted">Les premiers du classement et vous.</p>
 				{/if}
@@ -77,12 +88,19 @@
 		{#if progress && player}
 			<section class="card stack points">
 				<h2>Mes points, pari par pari</h2>
-				<BetPoints {progress} {player} />
+				<BetPoints {progress} {player} {rival} />
+				<p class="muted">Touchez un match pour voir le détail de vos points.</p>
 			</section>
 		{/if}
 	</div>
 {:else}
-	<p>Le classement apparaîtra après le premier résultat. <a href="/">Pariez en attendant</a></p>
+	<div class="stack">
+		<p>
+			Après le premier résultat, vous verrez ici le classement, la courbe de vos points, votre
+			comparaison avec les autres joueurs et vos points pari par pari.
+		</p>
+		<p><a href="/">Pariez en attendant</a></p>
+	</div>
 {/if}
 
 <style>
