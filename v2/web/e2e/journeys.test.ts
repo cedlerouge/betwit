@@ -128,6 +128,10 @@ settle_match(m)
 	await expect(rows.nth(1)).toContainText('24');
 	// Mauvais vainqueur : 1 point d'essais, et 4 pour le bonus défensif de l'Italie
 	await expect(page.getByText('Vous êtes 2e sur 2, avec 5 points.')).toBeVisible();
+	await expect(page.getByText('19 points de retard sur expert.')).toBeVisible();
+	const mine = page.getByRole('table', { name: 'Mes points, match par match' });
+	// 5 points pour novice, (24 + 5) / 2 en moyenne
+	await expect(mine.getByRole('row', { name: /Écosse 24–17 Italie/ })).toContainText('14,5');
 
 	await page.getByRole('link', { name: 'Matchs', exact: true }).click();
 	await matchLink(page, 'Écosse', 'Italie').click();

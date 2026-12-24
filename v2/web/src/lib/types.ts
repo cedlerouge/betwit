@@ -139,3 +139,25 @@ export interface Invitation {
 	owner: string;
 	state: 'none' | 'pending' | 'member';
 }
+
+/** Points match par match. Les listes `points` suivent l'ordre de `matches`. */
+export interface Progress {
+	matches: {
+		id: number;
+		kickoff: string;
+		home: Nation;
+		away: Nation;
+		home_score: number;
+		away_score: number;
+		/** Moyenne des paris du groupe, null si personne n'a parié. */
+		average: number | null;
+	}[];
+	players: ProgressPlayer[];
+}
+
+export interface ProgressPlayer {
+	username: string;
+	points: (number | null)[];
+	/** Points du pari sur le classement final, null avant la fin du tournoi. */
+	ranking: number | null;
+}

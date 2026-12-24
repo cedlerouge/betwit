@@ -22,6 +22,7 @@ from .serializers import (
     MatchSerializer,
     NationSerializer,
     PlayerMatchBetSerializer,
+    ProgressSerializer,
     RankingBetInputSerializer,
     RankingBetSerializer,
     ResultSerializer,
@@ -221,3 +222,14 @@ class LeaderboardView(APIView):
         response = paginated(self, rows, LeaderboardRowSerializer)
         response.data["me"] = mine and LeaderboardRowSerializer(mine).data
         return response
+
+
+class ProgressView(APIView):
+    """Points match par match du groupe, pour les courbes d'évolution."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, pk):
+        competition = get_object_or_404(Competition, pk=pk)
+        data = services.progress(competition, request.user, requested_circle(request))
+        return Response(ProgressSerializer(data).data)
