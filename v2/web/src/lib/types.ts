@@ -37,6 +37,23 @@ export interface MatchBet extends Score {
 	points: number | null;
 }
 
+/** Points de chaque élément du pari, sans les zéros. */
+export type BetDetails = Partial<
+	Record<
+		| 'outcome'
+		| 'gap_exact'
+		| 'gap_close'
+		| 'home_score'
+		| 'away_score'
+		| 'home_tries'
+		| 'away_tries'
+		| 'home_bonus'
+		| 'away_bonus'
+		| 'surprise',
+		number
+	>
+>;
+
 export interface Match {
 	id: number;
 	competition: number;
@@ -53,7 +70,7 @@ export interface Match {
 	away_tries: number | null;
 	surprise: { text: string; gain: number; loss: number; happened: boolean | null } | null;
 	odds: { home: number; draw: number; away: number } | null;
-	my_bet: MatchBet | null;
+	my_bet: (MatchBet & { details: BetDetails | null }) | null;
 }
 
 export interface PastMatch extends Score {
@@ -107,6 +124,8 @@ export interface Standing {
 
 export interface LeaderboardRow {
 	rank: number;
+	/** Rang avant le dernier match, null s'il n'y a rien à comparer. */
+	previous_rank: number | null;
 	username: string;
 	points: number;
 	correct_outcomes: number;

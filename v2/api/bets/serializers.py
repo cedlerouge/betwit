@@ -4,7 +4,7 @@ from competitions.models import Competition, Match, Nation
 from scoring import MatchScore
 
 from .models import MatchBet, RankingBet
-from .services import visible_odds
+from .services import score, visible_odds
 
 MAX_SCORE = 200
 MAX_TRIES = MAX_SCORE // 5
@@ -138,7 +138,12 @@ class MatchSerializer(serializers.ModelSerializer):
 
     def get_my_bet(self, match):
         bets = getattr(match, "my_bets", [])
-        return MatchBetSerializer(bets[0]).data if bets else None
+        if not bets:
+            return None
+        details = None
+        if bets[0].points is not None:
+            details = {name: float(value) for name, value in score(match, bets[0]).details.items()}
+        return {**MatchBetSerializer(bets[0]).data, "details": details}
 
 
 class RankingBetInputSerializer(serializers.Serializer):
@@ -176,6 +181,7 @@ class StandingSerializer(serializers.Serializer):
 
 class LeaderboardRowSerializer(serializers.Serializer):
     rank = serializers.IntegerField()
+    previous_rank = serializers.IntegerField(allow_null=True)
     username = serializers.CharField(source="user.username")
     points = serializers.FloatField()
     correct_outcomes = serializers.IntegerField()

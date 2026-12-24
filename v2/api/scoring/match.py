@@ -107,9 +107,12 @@ class Surprise:
 
 @dataclass(frozen=True)
 class Scored:
+    """`details` : ce que chaque élément du pari a rapporté ou coûté, sans les zéros."""
+
     points: Decimal
     outcome_correct: bool
     gap_exact: bool
+    details: dict[str, Decimal]
 
 
 def score_bet(
@@ -122,27 +125,25 @@ def score_bet(
     away_bonus: Bonus = Bonus.NONE,
 ) -> Scored:
     """Points d'un pari. `outcome_odds` est la cote de l'issue réelle."""
-    points = Decimal(0)
     outcome_correct = prediction.outcome == result.outcome
     gap_exact = outcome_correct and prediction.gap == result.gap
-
-    if outcome_correct:
-        points += 2 * outcome_odds
-        if gap_exact:
-            points += 4
-        elif abs(prediction.gap - result.gap) <= CLOSE_GAP:
-            points += 2
-
-    points += 2 * (prediction.home_score == result.home_score)
-    points += 2 * (prediction.away_score == result.away_score)
-    points += prediction.home_tries == result.home_tries
-    points += prediction.away_tries == result.away_tries
-
+    gap_close = outcome_correct and not gap_exact and abs(prediction.gap - result.gap) <= CLOSE_GAP
     home, away = result.home_score, result.away_score
-    points += bonus_points(home_bonus, home, away, result.home_tries)
-    points += bonus_points(away_bonus, away, home, result.away_tries)
-
+    parts = {
+        "outcome": 2 * outcome_odds if outcome_correct else 0,
+        "gap_exact": 4 * gap_exact,
+        "gap_close": 2 * gap_close,
+        "home_score": 2 * (prediction.home_score == home),
+        "away_score": 2 * (prediction.away_score == away),
+        "home_tries": prediction.home_tries == result.home_tries,
+        "away_tries": prediction.away_tries == result.away_tries,
+        "home_bonus": bonus_points(home_bonus, home, away, result.home_tries),
+        "away_bonus": bonus_points(away_bonus, away, home, result.away_tries),
+        "surprise": 0,
+    }
     if surprise is not None and surprise_accepted:
-        points += surprise.gain if surprise.happened else -surprise.loss
+        parts["surprise"] = surprise.gain if surprise.happened else -surprise.loss
 
-    return Scored(points.quantize(CENT), outcome_correct, gap_exact)
+    details = {name: Decimal(value) for name, value in parts.items() if value}
+    points = sum(details.values(), Decimal(0)).quantize(CENT)
+    return Scored(points, outcome_correct, gap_exact, details)

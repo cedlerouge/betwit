@@ -3,12 +3,21 @@
 	import CircleFilter from '#lib/components/CircleFilter.svelte';
 	import ProgressChart from '#lib/components/ProgressChart.svelte';
 	import { number, points } from '#lib/format.ts';
+	import { rankChange } from '#lib/progress.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const mine = $derived(data.board?.me);
+	const change = $derived(mine && rankChange(mine));
+	const rows = $derived(
+		(data.board?.results ?? []).map((row) => ({ ...row, change: rankChange(row) }))
+	);
 	const progress = $derived(data.progress?.matches.length ? data.progress : null);
 	const player = $derived(progress?.players.find((p) => p.username === data.me?.username));
+	const others = $derived(progress?.players.filter((p) => p !== player) ?? []);
+	// Par défaut, le mieux classé des autres. Un choix absent du groupe affiché est ignoré.
+	let chosen = $state('');
+	const rival = $derived(others.find((p) => p.username === chosen) ?? others[0]);
 	const link = (page: number) =>
 		`?page=${page}${data.circle ? `&circle=${encodeURIComponent(data.circle)}` : ''}`;
 </script>
@@ -23,6 +32,12 @@
 				Vous êtes {mine.rank === 1 ? '1er' : `${mine.rank}e`} sur {data.board.count}, avec
 				{points(mine.points)}.
 			</p>
+			{#if change}
+				<p>
+					<span aria-hidden="true">{change.mark[0]}</span>
+					<span class="change-label">{change.label} au dernier match.</span>
+				</p>
+			{/if}
 		{/if}
 		<CircleFilter circles={data.circles} selected={data.circle} />
 	</div>
@@ -33,7 +48,14 @@
 		{#if progress && data.me}
 			<section class="card stack">
 				<h2>Évolution des points</h2>
-				{#key data.circle}<ProgressChart {progress} me={data.me.username} />{/key}
+				{#key data.circle}
+					<ProgressChart
+						{progress}
+						me={data.me.username}
+						rival={rival?.username}
+						onchoose={(username) => (chosen = username)}
+					/>
+				{/key}
 				{#if data.board.count > progress.players.length}
 					<p class="muted">Les premiers du classement et vous.</p>
 				{/if}
@@ -53,9 +75,15 @@
 						</tr>
 					</thead>
 					<tbody>
-						{#each data.board.results as row (row.username)}
+						{#each rows as row (row.username)}
 							<tr class={{ me: row.username === data.me?.username }}>
-								<td class="score">{row.rank}</td>
+								<td class="score">
+									{row.rank}
+									{#if row.change}
+										<small class="change" aria-hidden="true">{row.change.mark}</small>
+										<span class="visually-hidden">, {row.change.label}</span>
+									{/if}
+								</td>
 								<th class="text" scope="row">{row.username}</th>
 								<td>{row.correct_outcomes}</td>
 								<td>{row.exact_gaps}</td>
@@ -70,6 +98,9 @@
 				{#if data.board.next}<a href={link(data.pageNumber + 1)}>Joueurs suivants</a>{/if}
 			</div>
 			<p class="muted">
+				{#if rows.some((row) => row.change)}
+					Sous le rang, les places gagnées ou perdues au dernier match.
+				{/if}
 				À égalité de points, le nombre de bonnes issues départage, puis celui d'écarts exacts.
 				<a href="/rules">Toutes les règles</a>
 			</p>
@@ -77,12 +108,19 @@
 		{#if progress && player}
 			<section class="card stack points">
 				<h2>Mes points, pari par pari</h2>
-				<BetPoints {progress} {player} />
+				<BetPoints {progress} {player} {rival} />
+				<p class="muted">Touchez un match pour voir le détail de vos points.</p>
 			</section>
 		{/if}
 	</div>
 {:else}
-	<p>Le classement apparaîtra après le premier résultat. <a href="/">Pariez en attendant</a></p>
+	<div class="stack">
+		<p>
+			Après le premier résultat, vous verrez ici le classement, la courbe de vos points, votre
+			comparaison avec les autres joueurs et vos points pari par pari.
+		</p>
+		<p><a href="/">Pariez en attendant</a></p>
+	</div>
 {/if}
 
 <style>
@@ -101,6 +139,20 @@
 		width: 2.5rem;
 		font-size: 1.25rem;
 		text-align: left;
+	}
+	.change-label {
+		display: inline-block;
+	}
+	.change-label::first-letter {
+		text-transform: uppercase;
+	}
+	.change {
+		display: block;
+		color: var(--muted);
+		font-family: inherit;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		white-space: nowrap;
 	}
 	@media (min-width: 60rem) {
 		.board:not(.full) {

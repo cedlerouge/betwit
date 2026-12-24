@@ -217,7 +217,7 @@ class LeaderboardView(APIView):
 
     def get(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk)
-        rows = services.leaderboard(competition, requested_circle(request))
+        rows = services.leaderboard_with_changes(competition, requested_circle(request))
         mine = next((row for row in rows if row.user == request.user), None)
         response = paginated(self, rows, LeaderboardRowSerializer)
         response.data["me"] = mine and LeaderboardRowSerializer(mine).data

@@ -131,7 +131,9 @@ settle_match(m)
 	await expect(page.getByText('19 points de retard sur expert.')).toBeVisible();
 	const mine = page.getByRole('table', { name: 'Mes points, match par match' });
 	// 5 points pour novice, (24 + 5) / 2 en moyenne
-	await expect(mine.getByRole('row', { name: /Écosse 24–17 Italie/ })).toContainText('14,5');
+	const row = mine.getByRole('row', { name: /Écosse 24–17 Italie/ });
+	await expect(row.getByRole('cell')).toHaveText(['5', '24', '14,5']);
+	await expect(mine.getByRole('columnheader')).toHaveText(['Match', 'Moi', 'expert', 'Moyenne']);
 
 	await page.getByRole('link', { name: 'Matchs', exact: true }).click();
 	await matchLink(page, 'Écosse', 'Italie').click();
@@ -140,8 +142,26 @@ settle_match(m)
 		'Votre pari : Italie de 10. Résultat : Écosse de 7'
 	);
 	await expect(page.getByRole('row', { name: /expert/ })).toContainText('24–17');
-	await expect(page.getByText('Vos bonus : Italie défensif')).toBeVisible();
+	const details = page.getByRole('table', { name: 'Détail de mes points' });
+	await expect(details.getByRole('row')).toHaveText([
+		/Essais exacts, Italie\s*\+1/,
+		/Bonus défensif, Italie\s*\+4/
+	]);
 	await expect(page.getByRole('row', { name: /novice/ })).toContainText('Italie défensif');
+
+	// Au match suivant, novice trouve le score exact et passe devant.
+	django(`
+m = match("Galles", "Irlande")
+save_match_bet(User.objects.get(username="novice"), m, MatchScore(12, 30, 1, 4))
+m.kickoff = timezone.now()
+m.status, m.home_score, m.away_score, m.home_tries, m.away_tries = "finished", 12, 30, 1, 4
+m.save()
+settle_match(m)
+`);
+	await page.goto('/leaderboard');
+	await expect(page.getByText('Vous êtes 1er sur 2, avec 29 points.')).toBeVisible();
+	await expect(page.getByText('1 place gagnée au dernier match.')).toBeVisible();
+	await expect(page.getByRole('row', { name: /2.*1 place perdue.*expert/ })).toBeVisible();
 });
 
 test('pronostiquer le classement final', async ({ page }) => {

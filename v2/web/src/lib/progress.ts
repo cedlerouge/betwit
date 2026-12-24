@@ -1,4 +1,4 @@
-import type { Progress, ProgressPlayer } from '#lib/types.ts';
+import type { LeaderboardRow, Progress, ProgressPlayer } from '#lib/types.ts';
 
 /** Étapes de la courbe : le départ, chaque match, puis le classement final s'il est compté. */
 export function steps({ matches, players }: Progress): string[] {
@@ -23,4 +23,19 @@ export function scale(low: number, high: number): number[] {
 	const step = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((size) => span / size <= 5) ?? 1000;
 	const first = Math.floor(low / step);
 	return Array.from({ length: Math.ceil(high / step) - first + 1 }, (_, i) => (first + i) * step);
+}
+
+/** Évolution du rang depuis le dernier match, ou null s'il n'y a rien à comparer. */
+export function rankChange({
+	rank,
+	previous_rank
+}: Pick<LeaderboardRow, 'rank' | 'previous_rank'>) {
+	if (previous_rank === null) return null;
+	const gained = previous_rank - rank;
+	if (!gained) return { mark: '=', label: 'rang inchangé' };
+	const count = Math.abs(gained);
+	const s = count === 1 ? '' : 's';
+	return gained > 0
+		? { mark: `▲ ${count}`, label: `${count} place${s} gagnée${s}` }
+		: { mark: `▼ ${count}`, label: `${count} place${s} perdue${s}` };
 }
