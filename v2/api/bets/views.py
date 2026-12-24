@@ -155,7 +155,7 @@ class MatchBetListView(APIView):
 
     def get(self, request, pk):
         match = get_object_or_404(Match, pk=pk)
-        if timezone.now() < match.kickoff:
+        if not match.bets_visible(timezone.now()):
             raise PermissionDenied("Les paris sont visibles après le coup d'envoi.")
         bets = of_circle(match.bets.select_related("user"), requested_circle(request))
         return paginated(self, bets.order_by("user__username"), PlayerMatchBetSerializer)
@@ -189,8 +189,7 @@ class RankingBetListView(APIView):
 
     def get(self, request, pk):
         competition = get_object_or_404(Competition, pk=pk)
-        deadline = competition.ranking_deadline
-        if deadline is None or timezone.now() < deadline:
+        if not competition.bets_visible(timezone.now()):
             raise PermissionDenied("Les paris sont visibles après le premier coup d'envoi.")
         bets = of_circle(
             competition.ranking_bets.select_related("user").prefetch_related("lines"),

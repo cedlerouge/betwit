@@ -77,7 +77,7 @@ Les points ne sont calculés que pour un match marqué « terminé ». Corriger 
    - S'il part ou supprime son compte, l'équipe passe au plus ancien membre. Sans autre membre, elle est supprimée.
    - Un e-mail vérifié est nécessaire pour parier, créer une équipe ou en rejoindre une.
 6. Statistiques : forme sur 5 matchs, confrontations directes, moyennes de points et d'essais.
-7. Organisateur (admin Django) : matchs, résultats, pari surprise, modération.
+7. Organisateur (admin Django) : matchs, résultats, pari surprise, modération. Il ne voit pas le contenu des paris avant le coup d'envoi, et ne peut ni les modifier ni les supprimer.
 
 ### Plus tard
 

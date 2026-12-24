@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import User
 from circles.models import Circle, Membership
@@ -300,3 +301,69 @@ class AdminTests(BaseTestCase):
         for name in ("accounts_user_add", "bets_matchbet_changelist", "circles_circle_add"):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(f"admin:{name}")).status_code, 200)
+
+
+class BetAdminTests(BaseTestCase):
+    def setUp(self):
+        super().setUp()
+        self.admin = User.objects.create_superuser("admin", "admin@example.com", "x")
+        self.client.force_login(self.admin)
+        self.bet = save_match_bet(self.users[0], self.match, MatchScore(43, 38, 6, 5), now=BEFORE)
+        self.ranking = save_ranking_bet(
+            self.users[0], self.competition, self.nations[:2], grand_slam=True, now=BEFORE
+        )
+        self.set_kickoff(timedelta(hours=1))
+
+    def set_kickoff(self, delay):
+        Match.objects.update(kickoff=timezone.now() + delay)
+
+    def page(self, name, *args, query=""):
+        return self.client.get(reverse(f"admin:bets_{name}", args=args) + query)
+
+    def pages(self):
+        return [
+            self.page("matchbet_changelist"),
+            self.page("matchbet_change", self.bet.pk),
+            self.page("rankingbet_change", self.ranking.pk),
+        ]
+
+    def test_content_is_hidden_until_kickoff(self):
+        for response in self.pages():
+            self.assertContains(response, "joueur0")
+            self.assertContains(response, "masqué")
+            for secret in ("43 – 38", "6 – 5", "passé", "1. A", "grand chelem"):
+                self.assertNotContains(response, secret)
+
+        self.set_kickoff(-timedelta(minutes=1))
+        listing, match, ranking = self.pages()
+        self.assertContains(listing, "43 – 38")
+        self.assertContains(match, "6 – 5")
+        self.assertContains(match, "passé")
+        self.assertContains(ranking, "1. A, 2. B")
+        self.assertContains(ranking, "grand chelem")
+
+    def test_url_filters_do_not_leak(self):
+        for query in ("?home_score=43", "?match__competition__matches__bets__home_score=43"):
+            with self.assertLogs("django.security", "ERROR"):
+                response = self.page("matchbet_changelist", query=query)
+            self.assertEqual(response.status_code, 400)
+        query = f"?match__competition__id__exact={self.competition.pk}"
+        self.assertContains(self.page("matchbet_changelist", query=query), "joueur0")
+
+    def test_bets_cannot_be_changed_or_deleted(self):
+        self.set_kickoff(-timedelta(minutes=1))
+        for name, pk in (("matchbet", self.bet.pk), ("rankingbet", self.ranking.pk)):
+            for action in ("change", "delete"):
+                url = reverse(f"admin:bets_{name}_{action}", args=[pk])
+                self.assertEqual(self.client.post(url, {"post": "yes"}).status_code, 403)
+            self.client.post(
+                reverse(f"admin:bets_{name}_changelist"),
+                {"action": "delete_selected", "_selected_action": [pk], "post": "yes"},
+            )
+        self.assertEqual(MatchBet.objects.count(), 1)
+        self.ranking.refresh_from_db()
+
+    def test_deleting_a_player_removes_their_bets(self):
+        url = reverse("admin:accounts_user_delete", args=[self.users[0].pk])
+        self.client.post(url, {"post": "yes"})
+        self.assertFalse(MatchBet.objects.exists())

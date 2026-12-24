@@ -53,7 +53,7 @@ Autres variables : `SQLITE_PATH` et `EMAIL_DIR` (développement et tests), `FRON
 
 `bets/`, `ranking-bets/` et `leaderboard/` acceptent `?circle={id}` et `?page=`. Un pari envoyé trop tard reçoit une réponse 409.
 
-Les résultats se saisissent dans l'application, page `/results`, ou dans `/admin/`. Il faut le statut équipe et le droit de modifier un match. Dans l'admin, enregistrer un match recalcule les points. Les heures y sont celles de Paris, été comme hiver ; la base reste en UTC et l'interface convertit pour chaque joueur.
+Les résultats se saisissent dans l'application, page `/results`, ou dans `/admin/`. Il faut le statut équipe et le droit de modifier un match. Les paris y sont en lecture seule, et leur contenu masqué jusqu'au coup d'envoi. Dans l'admin, enregistrer un match recalcule les points. Les heures y sont celles de Paris, été comme hiver ; la base reste en UTC et l'interface convertit pour chaque joueur.
 
 ## Historique
 

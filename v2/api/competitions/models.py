@@ -43,6 +43,11 @@ class Competition(models.Model):
             first=models.Min("kickoff")
         )["first"]
 
+    def bets_visible(self, now):
+        """Les paris de classement se dévoilent au premier coup d'envoi."""
+        deadline = self.ranking_deadline
+        return deadline is not None and now >= deadline
+
 
 class Match(models.Model):
     class Status(models.TextChoices):
@@ -124,6 +129,10 @@ class Match(models.Model):
     def is_open(self, now):
         """Les paris ferment à l'heure exacte du coup d'envoi."""
         return self.status == self.Status.SCHEDULED and now < self.kickoff
+
+    def bets_visible(self, now):
+        """Les paris de chacun se dévoilent au coup d'envoi."""
+        return now >= self.kickoff
 
     @property
     def result(self) -> MatchScore:
