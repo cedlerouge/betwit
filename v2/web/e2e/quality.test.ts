@@ -37,7 +37,7 @@ User.objects.filter(username="${player}").update(is_staff=True, is_superuser=Tru
 m.surprise_text, m.surprise_gain, m.surprise_loss = "Au moins un drop", 3, 2
 m.save()
 done = match("Écosse", "Italie")
-save_match_bet(User.objects.get(username="${player}"), done, MatchScore(24, 17, 3, 2))
+save_match_bet(User.objects.get(username="${player}"), done, MatchScore(24, 17, 3, 2), home_bonus="offensive", away_bonus="defensive")
 done.kickoff = timezone.now()
 done.status, done.home_score, done.away_score, done.home_tries, done.away_tries = "finished", 27, 17, 3, 2
 done.save()
@@ -60,7 +60,10 @@ settle_match(done)
 			if (overflow) violations.push(`${path} déborde en largeur`);
 			if (process.env.SHOTS) {
 				const name = path.replaceAll('/', '_');
-				await page.screenshot({ path: `${process.env.SHOTS}/${colorScheme}${name}.png` });
+				await page.screenshot({
+					path: `${process.env.SHOTS}/${colorScheme}${name}.png`,
+					fullPage: true
+				});
 			}
 		};
 		for (const path of ['/', '/register', '/rules', '/legal', '/privacy']) await audit(path);

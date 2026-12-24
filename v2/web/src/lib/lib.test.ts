@@ -1,8 +1,10 @@
 import { describe as suite, expect, test } from 'vitest';
 import { parseError } from './api.ts';
+import { describeBonuses } from './bonus.ts';
 import { dayAndTime, groupBy, points, time } from './format.ts';
 import { describe, position, scoringZone } from './gap.ts';
 import { safeNext } from './nav.ts';
+import type { Bonus } from './types.ts';
 
 suite('ligne d’écart', () => {
 	test('place le vainqueur de son côté', () => {
@@ -38,6 +40,14 @@ test('points au singulier et au pluriel', () => {
 	expect(points(1)).toBe('1 point');
 	expect(points(-1)).toBe('-1 point');
 	expect(points(13.34)).toBe('13,34 points');
+});
+
+test('décrit les paris de bonus', () => {
+	const text = (home_bonus: Bonus, away_bonus: Bonus) =>
+		describeBonuses({ home_bonus, away_bonus }, 'Irlande', 'Angleterre');
+	expect(text('', '')).toBe('');
+	expect(text('offensive', 'defensive')).toBe('Irlande offensif, Angleterre défensif');
+	expect(text('', 'offensive')).toBe('Angleterre offensif');
 });
 
 test('groupBy garde l’ordre', () => {

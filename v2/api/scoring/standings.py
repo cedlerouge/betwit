@@ -3,7 +3,7 @@
 from collections.abc import Hashable, Iterable
 from dataclasses import dataclass
 
-from .match import MatchScore
+from .match import MatchScore, defensive_bonus, offensive_bonus
 
 MATCHES_PER_NATION = 5
 
@@ -52,10 +52,8 @@ class Standing:
             self.points += 2
         else:
             self.lost += 1
-            if conceded - scored <= 7:
-                self.points += 1
-        if tries >= 4:
-            self.points += 1
+        self.points += defensive_bonus(scored, conceded)
+        self.points += offensive_bonus(tries)
 
 
 def standings(results: Iterable[FixtureResult]) -> list[Standing]:

@@ -2,7 +2,7 @@ name: Interface
 
 on:
   push:
-    branches: [v2, master]
+    branches: [main]
     # L'API aussi : les tests de bout en bout utilisent les deux.
     paths: ["v2/**", ".github/workflows/web.yml"]
   pull_request:

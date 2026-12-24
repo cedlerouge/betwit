@@ -13,6 +13,7 @@ from django.utils import timezone
 from accounts.models import User
 from competitions.models import Competition, Match
 from scoring import (
+    Bonus,
     FixtureResult,
     MatchScore,
     Outcome,
@@ -39,7 +40,15 @@ def _check_verified(user):
 
 
 @transaction.atomic
-def save_match_bet(user, match, prediction: MatchScore, surprise_accepted=False, now=None):
+def save_match_bet(
+    user,
+    match,
+    prediction: MatchScore,
+    surprise_accepted=False,
+    home_bonus="",
+    away_bonus="",
+    now=None,
+):
     """Crée ou modifie le pari de `user`, jusqu'au coup d'envoi."""
     _check_verified(user)
     match = Match.objects.select_for_update().get(pk=match.pk)
@@ -55,6 +64,8 @@ def save_match_bet(user, match, prediction: MatchScore, surprise_accepted=False,
             "away_score": prediction.away_score,
             "home_tries": prediction.home_tries,
             "away_tries": prediction.away_tries,
+            "home_bonus": home_bonus,
+            "away_bonus": away_bonus,
             "surprise_accepted": surprise_accepted,
         },
     )
@@ -124,6 +135,8 @@ def settle_match(match):
                 outcome_odds,
                 match.surprise,
                 bet.surprise_accepted,
+                Bonus(bet.home_bonus),
+                Bonus(bet.away_bonus),
             )
             bet.points = scored.points
             bet.outcome_correct = scored.outcome_correct

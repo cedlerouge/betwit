@@ -4,6 +4,7 @@ Référence : docs/cahier-des-charges.md, section 2.
 """
 
 from .match import (
+    Bonus,
     MatchScore,
     Outcome,
     Scored,
@@ -17,6 +18,7 @@ from .ranking import ranking_points
 from .standings import FixtureResult, Standing, standings
 
 __all__ = [
+    "Bonus",
     "FixtureResult",
     "MatchScore",
     "Outcome",

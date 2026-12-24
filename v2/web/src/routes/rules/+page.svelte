@@ -5,6 +5,8 @@
 		['Écart à 5 points près, avec la bonne issue', '+2'],
 		['Score exact d’une équipe', '+2 par équipe'],
 		['Nombre d’essais exact d’une équipe', '+1 par équipe'],
+		['Bonus offensif d’une équipe, si parié', '+2 ou −2'],
+		['Bonus défensif d’une équipe, si parié', '+4 ou −1'],
 		['Pari surprise accepté', 'gain ou perte annoncés']
 	];
 	const final = [
@@ -40,6 +42,11 @@
 		<h2>Paris sur un match</h2>
 		{@render scale(match)}
 		<p>L'écart exact et l'écart à 5 points près ne se cumulent pas.</p>
+		<p>
+			Les bonus se parient à part, un seul au plus par équipe, sans lien avec votre score : ils
+			peuvent rattraper un mauvais pronostic. Offensif : l'équipe marque au moins 4 essais. Défensif
+			: elle perd de 7 points ou moins.
+		</p>
 	</section>
 	<section class="stack">
 		<h2>La cote</h2>

@@ -3,10 +3,15 @@ from django.db import models
 from django.db.models import F, Q
 
 from competitions.models import Competition, Match, Nation
-from scoring import MatchScore
+from scoring import Bonus, MatchScore
 
 
 class MatchBet(models.Model):
+    class BonusChoice(models.TextChoices):
+        NONE = Bonus.NONE.value, "aucun"
+        OFFENSIVE = Bonus.OFFENSIVE.value, "offensif"
+        DEFENSIVE = Bonus.DEFENSIVE.value, "défensif"
+
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="match_bets"
     )
@@ -15,6 +20,12 @@ class MatchBet(models.Model):
     away_score = models.PositiveSmallIntegerField()
     home_tries = models.PositiveSmallIntegerField()
     away_tries = models.PositiveSmallIntegerField()
+    home_bonus = models.CharField(
+        max_length=9, choices=BonusChoice, blank=True, default=BonusChoice.NONE
+    )
+    away_bonus = models.CharField(
+        max_length=9, choices=BonusChoice, blank=True, default=BonusChoice.NONE
+    )
     surprise_accepted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
