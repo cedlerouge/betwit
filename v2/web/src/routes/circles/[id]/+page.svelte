@@ -58,16 +58,21 @@
 
 <svelte:head><title>{circle.name}, Betwit</title></svelte:head>
 
-<div class="sections">
+<div class="band">
 	<div class="stack">
 		<h1>{circle.name}</h1>
-		<div class="row"><a href="/leaderboard?circle={circle.id}">Classement de l'équipe</a></div>
-		{#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
+		<div class="row">
+			<a class="button" href="/leaderboard?circle={circle.id}">Classement de l'équipe</a>
+		</div>
 	</div>
+</div>
+
+<div class="sections">
+	{#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
 
 	{#if circle.is_owner}
 		{#if data.requests.length}
-			<section>
+			<section class="card">
 				<h2>Demandes en attente</h2>
 				<ul>
 					{#each data.requests as request (request.id)}
@@ -97,7 +102,7 @@
 			</section>
 		{/if}
 
-		<section class="stack">
+		<section class="card stack">
 			<h2>Inviter des amis</h2>
 			<p>Envoyez ce lien. Vous validerez ensuite chaque demande.</p>
 			<p class="link">{link}</p>
@@ -112,7 +117,7 @@
 		</section>
 	{/if}
 
-	<section>
+	<section class="card">
 		<h2>Membres</h2>
 		<ul>
 			{#each circle.members as member (member.id)}
@@ -156,13 +161,16 @@
 		min-height: 4rem;
 		border-bottom: 1px solid var(--line);
 	}
+	li:last-child {
+		border-bottom: 0;
+	}
 	.name {
 		flex: 1;
 		font-weight: 600;
 	}
 	.link {
 		padding: 0.75rem;
-		background: var(--surface);
+		background: var(--bg);
 		border: 1px solid var(--line);
 		border-radius: 0.375rem;
 		user-select: all;

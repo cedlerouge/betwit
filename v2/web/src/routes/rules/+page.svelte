@@ -21,16 +21,18 @@
 <svelte:head><title>Règles, Betwit</title></svelte:head>
 
 {#snippet scale(rows: string[][])}
-	<table>
-		<tbody>
-			{#each rows as [label, value] (label)}
-				<tr><th class="text" scope="row">{label}</th><td class="mine">{value}</td></tr>
-			{/each}
-		</tbody>
-	</table>
+	<div class="card table">
+		<table>
+			<tbody>
+				{#each rows as [label, value] (label)}
+					<tr><th class="text" scope="row">{label}</th><td class="mine">{value}</td></tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 {/snippet}
 
-<div class="sections">
+<div class="band">
 	<div class="stack">
 		<h1>Règles du jeu</h1>
 		<p>
@@ -38,6 +40,9 @@
 			vos équipes et modifiable jusqu'au coup d'envoi.
 		</p>
 	</div>
+</div>
+
+<div class="sections">
 	<section class="stack">
 		<h2>Paris sur un match</h2>
 		{@render scale(match)}
@@ -68,6 +73,9 @@
 </div>
 
 <style>
+	.table {
+		padding: 0.25rem 0.75rem;
+	}
 	td {
 		white-space: nowrap;
 	}

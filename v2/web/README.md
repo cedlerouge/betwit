@@ -33,4 +33,7 @@ Toute nouvelle donnée enregistrée, cookie ou prestataire doit être ajouté à
 
 - `src/lib/api.ts` : appels à l'API et erreurs.
 - `src/lib/components/GapLine.svelte` : la ligne d'écart.
+- `src/lib/nations.ts` : blasons des nations, par `flag_code`. `image` remplace le dessin par un fichier de `static/`, par exemple un écusson officiel utilisé avec l'accord de sa fédération.
+- `src/lib/components/ProgressChart.svelte` : courbes d'évolution du groupe.
+- `.band` (`src/app.css`) : bandeau de haut de page. Il redéfinit les couleurs pour tout ce qu'il contient.
 - `src/app.css` : couleurs des deux thèmes. `--mine` (cuir) est réservée à ce qui appartient au joueur.

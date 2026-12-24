@@ -21,13 +21,14 @@
 
 <svelte:head><title>Équipes, Betwit</title></svelte:head>
 
+<div class="band"><h1>Mes équipes</h1></div>
+
 <div class="sections">
 	<section class="stack">
-		<h1>Mes équipes</h1>
 		{#if data.circles.length}
 			<ul>
 				{#each data.circles as circle (circle.id)}
-					<li>
+					<li class="card">
 						<a href="/circles/{circle.id}">{circle.name}</a>
 						<span class="muted">
 							{circle.members.length}
@@ -45,7 +46,7 @@
 	</section>
 
 	{#if data.me?.email_verified}
-		<form class="stack" onsubmit={create}>
+		<form class="card stack" onsubmit={create}>
 			<h2>Créer une équipe</h2>
 			<Field
 				label="Nom de l'équipe"
@@ -63,10 +64,13 @@
 <style>
 	li {
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.875rem;
-		border-bottom: 1px solid var(--line);
+	}
+	ul {
+		display: grid;
+		gap: 0.75rem;
 	}
 	li a {
 		font-size: 1.125rem;

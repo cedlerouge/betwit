@@ -39,23 +39,25 @@
 </script>
 
 <form class="stack" onsubmit={submit} oninput={() => (done = false)}>
-	<ScoreInputs
-		bind:values
-		home={match.home.name}
-		away={match.away.name}
-		onchange={() => (done = false)}
-	/>
+	<div class="card stack">
+		<ScoreInputs
+			bind:values
+			home={match.home.name}
+			away={match.away.name}
+			onchange={() => (done = false)}
+		/>
 
-	<div class="gap">
-		<GapLine home={match.home.name} away={match.away.name} mine={gap} />
-		<p class={gap === null ? 'muted' : 'mine'}>
-			{gap === null
-				? 'Saisissez les deux scores.'
-				: `Votre pari : ${describe(gap, match.home.name, match.away.name)}`}
-		</p>
+		<div class="gap">
+			<GapLine home={match.home.name} away={match.away.name} mine={gap} />
+			<p class={gap === null ? 'muted' : 'mine'}>
+				{gap === null
+					? 'Saisissez les deux scores.'
+					: `Votre pari : ${describe(gap, match.home.name, match.away.name)}`}
+			</p>
+		</div>
 	</div>
 
-	<fieldset class="stack">
+	<fieldset class="card stack">
 		<legend>Bonus</legend>
 		<p class="muted">
 			Facultatif, et sans lien avec votre score. Offensif, au moins 4 essais : +2 si ça arrive, −2
@@ -74,7 +76,7 @@
 	</fieldset>
 
 	{#if match.surprise}
-		<fieldset class="stack surprise">
+		<fieldset class="card stack surprise">
 			<legend>Pari surprise</legend>
 			<p>{match.surprise.text}</p>
 			<label>
@@ -100,8 +102,10 @@
 </form>
 
 <style>
+	/* Dans la carte plutôt qu'à cheval sur sa bordure. */
 	legend {
-		margin-bottom: 0.5rem;
+		float: left;
+		width: 100%;
 		padding: 0;
 		font-size: 1.2rem;
 		font-weight: 650;
@@ -121,9 +125,7 @@
 	}
 	.gap {
 		text-align: center;
-	}
-	.surprise {
-		padding-block: 0.5rem;
+		font-size: 1.0625rem;
 	}
 	.surprise label {
 		display: flex;
