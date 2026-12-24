@@ -25,6 +25,14 @@ export const time = (iso: string, timeZone: string) =>
 export const dayAndTime = (iso: string, timeZone: string) =>
 	`${day(iso, timeZone)} à ${time(iso, timeZone)}`;
 
+/** Temps restant avant une date : « dans 3 jours », « dans 2 h 05 », « dans 12 min ». */
+export function countdown(iso: string, now = Date.now()): string {
+	const minutes = Math.max(0, Math.round((Date.parse(iso) - now) / 60_000));
+	if (minutes >= 48 * 60) return `dans ${Math.floor(minutes / 1440)} jours`;
+	if (minutes < 60) return `dans ${minutes} min`;
+	return `dans ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+}
+
 export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });

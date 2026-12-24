@@ -61,7 +61,7 @@
 	.sides {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 1.25rem;
+		gap: 1rem;
 	}
 	fieldset {
 		min-width: 0;
@@ -80,7 +80,7 @@
 		width: 100%;
 		height: 5rem;
 		padding: 0;
-		font-size: 3.25rem;
+		font-size: 3.5rem;
 		text-align: center;
 		appearance: textfield;
 	}
@@ -100,7 +100,7 @@
 		height: 3rem;
 		background: none;
 		border: 1px solid var(--muted);
-		border-radius: 0.375rem;
+		border-radius: 0.5rem;
 		font-size: 1.375rem;
 		cursor: pointer;
 	}

@@ -28,7 +28,7 @@
 		document.documentElement.dataset.theme = theme;
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', theme === 'dark' ? '#0f2126' : '#eef2f1');
+			?.setAttribute('content', theme === 'dark' ? '#0b3440' : '#0f4c5c');
 		try {
 			localStorage.setItem('theme', theme);
 		} catch {
@@ -45,34 +45,42 @@
 
 <a class="skip" href="#content">Aller au contenu</a>
 
-<header>
-	<a class="brand" href="/">Betwit</a>
-	<div class="row">
-		<button type="button" class="theme" onclick={toggleTheme}>
+<div class="top">
+	<header>
+		<a class="brand" href="/">
 			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<circle cx="12" cy="12" r="8" />
-				<path d="M12 4a8 8 0 0 1 0 16z" class="half" />
+				<path d="M7 3v18M17 3v18M7 13h10" />
+				<ellipse cx="12" cy="7.500" rx="3.200" ry="2" transform="rotate(-28 12 7.500)" />
 			</svg>
-			<span class="visually-hidden">
-				{theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
-			</span>
-		</button>
-		{#if data.me}
-			<a href="/account">{data.me.username}</a>
-		{:else}
-			<a href="/login">Se connecter</a>
-		{/if}
-	</div>
-</header>
-
-<nav aria-label="Principale">
-	{#each tabs as tab (tab.href)}
-		<a href={tab.href} aria-current={current(tab.href) ? 'page' : undefined}>
-			<svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
-			{tab.label}
+			Betwit
 		</a>
-	{/each}
-</nav>
+		<div class="row">
+			<button type="button" class="theme" onclick={toggleTheme}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<circle cx="12" cy="12" r="8" />
+					<path d="M12 4a8 8 0 0 1 0 16z" class="half" />
+				</svg>
+				<span class="visually-hidden">
+					{theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+				</span>
+			</button>
+			{#if data.me}
+				<a href="/account">{data.me.username}</a>
+			{:else}
+				<a href="/login">Se connecter</a>
+			{/if}
+		</div>
+	</header>
+
+	<nav aria-label="Principale">
+		{#each tabs as tab (tab.href)}
+			<a href={tab.href} aria-current={current(tab.href) ? 'page' : undefined}>
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={tab.icon} /></svg>
+				{tab.label}
+			</a>
+		{/each}
+	</nav>
+</div>
 
 {#if data.me && !data.me.email_verified}
 	<div class="notice" role="status">
@@ -98,12 +106,17 @@
 </footer>
 
 <style>
+	.top {
+		--ink: #ffffff;
+		--primary: #ffffff;
+		background: var(--band);
+		color: var(--ink);
+	}
 	header,
-	main,
 	footer,
 	.notice {
 		width: 100%;
-		max-width: var(--column);
+		max-width: calc(var(--wide) + 2rem);
 		margin-inline: auto;
 		padding-inline: 1rem;
 	}
@@ -113,12 +126,22 @@
 		justify-content: space-between;
 		min-height: 3.5rem;
 	}
+	header a {
+		padding-block: 0.625rem;
+		font-weight: 600;
+	}
 	.brand {
-		color: var(--ink);
-		font-size: 1.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		font-size: 1.375rem;
 		font-weight: 800;
 		font-stretch: 112%;
 		text-decoration: none;
+	}
+	.brand ellipse {
+		fill: #f6c08a;
+		stroke: none;
 	}
 	.theme {
 		display: grid;
@@ -141,16 +164,35 @@
 	.half {
 		fill: currentColor;
 	}
+	/* Texte et formulaires sur une colonne ; .band prend toute la largeur, .wide un peu plus. */
 	main {
-		padding-block: 1rem 3rem;
+		--main-top: 1.5rem;
+		--margin: 0px;
+		display: grid;
+		grid-template-columns:
+			[full-start] minmax(1rem, 1fr) [wide-start] var(--margin)
+			[content-start] minmax(0, var(--column)) [content-end]
+			var(--margin) [wide-end] minmax(1rem, 1fr) [full-end];
+		row-gap: 2rem;
+		padding-block: var(--main-top) 3rem;
 		outline: none;
+	}
+	main > :global(*) {
+		grid-column: content;
+		min-width: 0;
+	}
+	main > :global(.wide) {
+		grid-column: wide;
+	}
+	main > :global(.band) {
+		grid-column: full;
 	}
 	footer {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 1.5rem;
 		/* Laisse la place à la barre d'onglets fixe. */
-		padding-bottom: 6rem;
+		padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 		font-size: 0.875rem;
 	}
 	footer a {
@@ -162,7 +204,6 @@
 		gap: 0.75rem;
 		justify-items: start;
 		padding-block: 0.875rem;
-		border-block: 1px solid var(--line);
 	}
 	nav {
 		position: fixed;
@@ -185,8 +226,9 @@
 		text-decoration: none;
 	}
 	nav a[aria-current] {
-		color: var(--primary);
-		box-shadow: inset 0 3px var(--primary);
+		color: var(--accent);
+		font-weight: 700;
+		box-shadow: inset 0 3px var(--accent);
 	}
 	.skip {
 		position: absolute;
@@ -202,27 +244,31 @@
 	@media (min-width: 48rem) {
 		nav {
 			position: static;
-			max-width: var(--column);
+			max-width: calc(var(--wide) + 2rem);
 			margin-inline: auto;
 			padding-inline: 1rem;
 			background: none;
 			border: 0;
-			border-bottom: 1px solid var(--line);
 		}
 		nav a {
 			flex: none;
 			display: flex;
 			align-items: center;
 			gap: 0.5rem;
-			padding: 0.75rem 1rem 0.75rem 0;
-			margin-right: 1rem;
+			margin-right: 1.75rem;
+			padding: 0.75rem 0;
+			color: #bdd3d7;
 			font-size: 1rem;
 		}
 		nav a[aria-current] {
-			box-shadow: inset 0 -3px var(--primary);
+			color: #ffffff;
+			box-shadow: inset 0 -3px #ffffff;
 		}
 		main {
-			padding-block: 2rem 4rem;
+			--main-top: 2rem;
+			--margin: calc((min(100vw - 3rem, var(--wide)) - var(--column)) / 2);
+			row-gap: 2.5rem;
+			padding-bottom: 4rem;
 		}
 		footer {
 			padding-bottom: 2rem;

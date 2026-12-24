@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import { api } from '#lib/api.ts';
+	import Badge from '#lib/components/Badge.svelte';
 	import { Form } from '#lib/form.svelte.ts';
 	import type { Nation, RankingBet } from '#lib/types.ts';
 
@@ -48,11 +49,12 @@
 	}
 </script>
 
-<form class="stack" onsubmit={submit} oninput={() => (done = false)}>
+<form class="card stack" onsubmit={submit} oninput={() => (done = false)}>
 	<ol>
 		{#each order as nation, index (nation.id)}
 			<li>
 				<span class="score">{index + 1}</span>
+				<Badge {nation} />
 				<span class="name">{nation.name}</span>
 				<button
 					type="button"
@@ -119,7 +121,7 @@
 		height: 3rem;
 		background: none;
 		border: 1px solid var(--muted);
-		border-radius: 0.375rem;
+		border-radius: 0.5rem;
 		cursor: pointer;
 	}
 	li button:disabled {

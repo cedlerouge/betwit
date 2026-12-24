@@ -54,7 +54,7 @@
 	</table>
 {/snippet}
 
-<details>
+<details class="card">
 	<summary>Statistiques pour vous aider</summary>
 	<div class="sections">
 		<section class="stack">
@@ -114,7 +114,7 @@
 
 <style>
 	summary {
-		min-height: 2.75rem;
+		padding-block: 0.25rem;
 		color: var(--primary);
 		font-weight: 600;
 		cursor: pointer;
