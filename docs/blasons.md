@@ -2,7 +2,7 @@
 
 Version du 24/12/2026. Comment ajouter ou remplacer le blason d'une nation.
 
-Les blasons fournis sont des dessins originaux aux couleurs nationales, pas les écussons des fédérations. Ils sont définis dans `v2/web/src/lib/nations.ts` et affichés par `v2/web/src/lib/components/Badge.svelte`.
+Les blasons des 6 Nations sont des dessins originaux, pas les écussons des fédérations. Leurs images sont dans `v2/web/static/badges/`, en WebP de 240 × 276. Les blasons sont définis dans `v2/web/src/lib/nations.ts` et affichés par `v2/web/src/lib/components/Badge.svelte`.
 
 La clé d'une nation est son `flag_code` dans la base Django (`fr`, `ie`, `gb-sct`...). Une nation absente de `nations.ts`, ou sans `flag_code`, reçoit un blason gris.
 
@@ -10,13 +10,13 @@ La clé d'une nation est son `flag_code` dans la base Django (`fr`, `ie`, `gb-sc
 
 Le plus simple pour un dessin fait dans Figma, Inkscape ou Illustrator.
 
-1. Exporter le blason en SVG.
-2. Le placer dans `v2/web/static/badges/`, dossier à créer la première fois.
+1. Exporter le blason en SVG, ou en WebP de 240 × 276 pour un dessin riche en détails.
+2. Le placer dans `v2/web/static/badges/`.
 3. Ajouter `image` à la nation, dans `BADGES` :
 
 ```ts
 fr: {
-	image: '/badges/fr.svg',
+	image: '/badges/fr.webp',
 	layers: [
 		/* inchangé */
 	]
@@ -51,7 +51,7 @@ fr: {
 | Lisibilité | Formes simples : le blason descend à 18 pixels de large dans les tableaux |
 | Contour | Prévoir un bord clair. Une image n'en reçoit pas, et un blason foncé se perd sur le bandeau et en thème sombre |
 | Texte | Le convertir en tracés avant l'export, sinon la police peut changer |
-| Poids | Quelques Ko par fichier : l'application installée télécharge toutes les images pour fonctionner hors ligne |
+| Poids | 20 Ko au plus par fichier : l'application installée télécharge toutes les images pour fonctionner hors ligne |
 
 ## 4. Droits
 

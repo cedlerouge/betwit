@@ -1,4 +1,4 @@
-/** Blasons originaux aux couleurs nationales : ce ne sont pas les écussons des fédérations. */
+/** Blasons originaux, dessinés pour Betwit : ce ne sont pas les écussons des fédérations. */
 export interface Badge {
 	/** Aplats superposés, dessinés dans un cadre de 40 × 46 puis découpés en écu. */
 	layers: [fill: string, path: string][];
@@ -10,18 +10,21 @@ const FULL = 'M0 0h40v46H0z';
 
 const BADGES: Record<string, Badge> = {
 	'gb-eng': {
+		image: '/badges/gb-eng.webp',
 		layers: [
 			['#ffffff', FULL],
 			['#c8102e', 'M16 0h8v46h-8zM0 14h40v8H0z']
 		]
 	},
 	'gb-sct': {
+		image: '/badges/gb-sct.webp',
 		layers: [
 			['#1b3a7a', FULL],
 			['#ffffff', 'M-3 3 3-3 43 37l-6 6zM43 3 37-3-3 37l6 6z']
 		]
 	},
 	'gb-wls': {
+		image: '/badges/gb-wls.webp',
 		layers: [
 			['#c8102e', FULL],
 			['#ffffff', 'M0 23 20 9l20 14v7L20 16 0 30z'],
@@ -29,6 +32,7 @@ const BADGES: Record<string, Badge> = {
 		]
 	},
 	fr: {
+		image: '/badges/fr.webp',
 		layers: [
 			['#ffffff', FULL],
 			['#2347a8', 'M0 0h13.300v46H0z'],
@@ -36,6 +40,7 @@ const BADGES: Record<string, Badge> = {
 		]
 	},
 	ie: {
+		image: '/badges/ie.webp',
 		layers: [
 			['#ffffff', FULL],
 			['#0b7d4b', 'M0 0h13.300v46H0z'],
@@ -43,6 +48,7 @@ const BADGES: Record<string, Badge> = {
 		]
 	},
 	it: {
+		image: '/badges/it.webp',
 		layers: [
 			['#2f8fd8', FULL],
 			['#0b8a48', 'M0 0h13.300v14H0z'],
