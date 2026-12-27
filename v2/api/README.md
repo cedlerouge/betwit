@@ -60,6 +60,14 @@ Les résultats se saisissent dans l'application, page `/results`, ou dans `/admi
 
 `import_six_nations_history` charge les matchs de 2017 à 2026, base des statistiques. Source et contrôles : `competitions/data/README.md`. Les matchs terminés du jeu s'y ajoutent d'eux-mêmes.
 
+## Démo
+
+    python manage.py create_demo --player MonPseudo AutrePseudo
+
+Crée « 6 nations démo 2026 », du 11 décembre 2026 au 26 décembre 2026 (le 27 à Nouméa), plus une finale inventée le 16 janvier 2027, ouverte aux paris : 37 joueurs fictifs, leurs paris et une équipe d'amis. Avec `--player`, des comptes existants y participent : leurs paris sont générés pour les matchs commencés, et ils parient eux-mêmes sur les suivants. Relancer la commande saisit les résultats des matchs joués depuis. `--delete` efface tout. Jamais en production : les joueurs fictifs y seraient publics.
+
+Résultats et paris de classement sont ceux de 2020, sans nom de joueur (`competitions/data/demo_ranking_bets.csv`). Les paris de match sont générés.
+
 ## Tâche quotidienne
 
     python manage.py purge_expired
