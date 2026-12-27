@@ -101,6 +101,7 @@
 </main>
 
 <footer>
+	<a href="/rules">Règles du jeu</a>
 	<a href="/legal">Mentions légales</a>
 	<a href="/privacy">Confidentialité</a>
 </footer>
